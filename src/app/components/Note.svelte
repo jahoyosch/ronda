@@ -92,14 +92,14 @@
 {#if note.hidden}
   <article
     class="note hidden"
+    style:--paper={`var(--paper-${column.color})`}
     data-note-id={note.id}
     tabindex="-1"
     aria-label={t.hiddenNote}
     use:draggable={{ noteId: note.id, onDrop }}
     data-drag-disabled={!canWrite}
   >
-    <Icon name="eyeOff" size={18} />
-    <span>{t.hiddenNote}</span>
+    <Icon name="eyeOff" size={16} />
   </article>
 {:else}
   <!-- Patrón "feed" de ARIA: cada nota es un artículo enfocable que se recorre con las flechas. -->
@@ -114,6 +114,7 @@
     style:--paper={`var(--paper-${column.color})`}
     style:animation-delay={flip ? `${flipDelay}ms` : undefined}
     data-note-id={note.id}
+    title={note.author ? t.noteBy(note.author) : undefined}
     tabindex="0"
     aria-label={t.noteAria(note.text, note.votes, note.author, column.title)}
     onkeydown={onKey}
@@ -152,7 +153,7 @@
         <p class="owner" aria-hidden="true">{t.ownerPrefix(note.owner)}</p>
       {/if}
       <div class="meta">
-        <span class="author" aria-hidden="true">
+        <span class="author" class:show={note.pending} aria-hidden="true">
           {#if note.pending}{t.pending}{:else}{note.author ?? t.anonymous}{/if}
         </span>
         {#if votesOn || note.votes > 0}
@@ -160,6 +161,7 @@
             type="button"
             class="vote tabular"
             class:on={note.myVote}
+            class:zero={note.votes === 0}
             aria-pressed={note.myVote}
             aria-label={note.myVote ? t.unvote(note.votes) : t.vote(note.votes)}
             disabled={!canWrite || !votesOn || note.pending}
@@ -177,14 +179,14 @@
 {/if}
 
 <style>
-  /* Nota en mosaico: compacta, texto centrado y los votos abajo, como una nota adhesiva. */
+  /* Nota en mosaico: compacta, texto a la izquierda y los votos abajo, como una nota adhesiva. */
   .note {
     container-type: inline-size;
     position: relative;
     display: flex;
     flex-direction: column;
-    min-height: 96px;
-    padding: 8px 8px 4px;
+    min-height: 64px;
+    padding: 7px 8px 3px;
     border-radius: var(--r-note);
     background: var(--paper);
     color: var(--note-ink);
@@ -206,26 +208,25 @@
   .note.pending {
     opacity: 0.75;
   }
+  /* Oculta: una tira corta con el color de su sección, para no llenar el tablero de cajas grises. */
   .note.hidden {
     flex-direction: row;
-    text-align: center;
-    font-size: 14px;
+    min-height: 34px;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
     border: 1px dashed var(--border);
-    background-color: var(--hidden-bg);
+    background-color: color-mix(in srgb, var(--paper) 50%, var(--hidden-bg));
     background-image: repeating-linear-gradient(45deg, transparent 0 8px, rgb(24 34 45 / 0.05) 8px 16px);
     color: var(--ink-soft);
     box-shadow: none;
   }
   .text {
     flex: 1;
-    margin: 0 0 6px;
+    margin: 0 0 4px;
     font-size: 15px;
     line-height: 1.3;
-    text-align: center;
+    text-align: start;
     overflow-wrap: break-word;
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -254,10 +255,13 @@
     align-items: center;
     gap: 2px;
   }
+  /* El autor no se pinta en el tablero (está en el título y en el menú de la nota);
+     el hueco sirve de separador y muestra «Pendiente de enviar» cuando toca. */
   .author {
     order: 1;
     flex: 1;
     min-width: 0;
+    visibility: hidden;
     text-align: center;
     font-size: 12px;
     color: var(--note-ink-soft);
@@ -285,12 +289,20 @@
     background: rgb(255 255 255 / 0.35);
     font-weight: 600;
   }
+  /* Tu voto: relleno de acento, se distingue de un vistazo. */
   .vote.on {
-    border: 2px solid #0b7a63;
-    background: rgb(255 255 255 / 0.75);
+    border: 1px solid #0b7a63;
+    background: #0b7a63;
+    color: #fff;
   }
   .vote:disabled {
     cursor: default;
+  }
+  /* Sin votos, el botón no compite con el texto. */
+  .vote.zero {
+    border-color: transparent;
+    background: transparent;
+    color: var(--note-ink-soft);
   }
   .more {
     order: 2;
@@ -310,7 +322,12 @@
     }
     .vote,
     .more {
-      height: 28px;
+      height: 24px;
+    }
+    /* Con ratón, el voto a 0 y el menú aparecen al pasar por encima o al enfocar la nota. */
+    .note:not(:hover):not(:focus-within) .vote.zero,
+    .note:not(:hover):not(:focus-within) .more {
+      opacity: 0;
     }
     .vote {
       min-width: 40px;
@@ -321,13 +338,17 @@
     }
   }
   /* En notas estrechas (tres por fila en el móvil) se quita el autor y el texto se ajusta. */
+  .author.show {
+    visibility: visible;
+  }
   @container (max-width: 130px) {
-    .author {
+    .author.show {
       visibility: hidden;
     }
     .text {
       font-size: 13.5px;
       hyphens: auto;
+      hyphenate-limit-chars: 10 4 4;
     }
     .vote {
       padding: 0 6px;

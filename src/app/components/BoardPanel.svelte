@@ -76,20 +76,6 @@
 
 <Sheet bind:open title={fac ? t.facilitatorMenu : t.boardMenu} side>
   <div class="panel">
-    <section>
-      <button type="button" class="btn wide" onclick={onShare}><Icon name="share" />{t.share}</button>
-      <a
-        class="btn wide"
-        href="/"
-        onclick={(e) => {
-          e.preventDefault();
-          open = false;
-          router.go('/');
-        }}><Icon name="plus" />{t.newBoard}</a
-      >
-      <button type="button" class="btn wide" aria-describedby="present-hint" onclick={onPresent}>{t.present}</button>
-      <p class="hint" id="present-hint">{t.presentHint}</p>
-    </section>
 
     {#if fac}
       <section aria-labelledby="sec-fac">
@@ -164,6 +150,12 @@
         </button>
       </section>
     {/if}
+
+    <section>
+      <button type="button" class="btn wide" onclick={onShare}><Icon name="share" />{t.share}</button>
+      <button type="button" class="btn wide" aria-describedby="present-hint" onclick={onPresent}>{t.present}</button>
+      <p class="hint" id="present-hint">{t.presentHint}</p>
+    </section>
 
     <section aria-labelledby="sec-export">
       <h3 id="sec-export">{t.export}</h3>
@@ -339,6 +331,17 @@
         >
       </section>
     {/if}
+    <section>
+      <a
+        class="btn wide"
+        href="/"
+        onclick={(e) => {
+          e.preventDefault();
+          open = false;
+          router.go('/');
+        }}><Icon name="plus" />{t.newBoard}</a
+      >
+    </section>
   </div>
 </Sheet>
 

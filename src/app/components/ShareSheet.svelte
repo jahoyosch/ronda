@@ -82,6 +82,22 @@
         <button type="button" class="btn" onclick={shareNative}><Icon name="share" />{t.shareSystem}</button>
       {/if}
     </div>
+    <!-- Lo único irrecuperable va arriba: el enlace de facilitador. -->
+    {#if fac && facUrl}
+      <section class="fac" aria-labelledby="fac-title">
+        <h3 id="fac-title">{t.saveFacTitle}</h3>
+        <p class="hint">{t.saveFacHint}</p>
+        <div class="row">
+          <label class="visually-hidden" for="fac-url">{t.facilitatorLink}</label>
+          <input id="fac-url" class="input" readonly value={facUrl} onfocus={(e) => e.currentTarget.select()} />
+        </div>
+        <div class="row">
+          <button type="button" class="btn" onclick={() => copy(facUrl)}><Icon name="copy" />{t.copyLink}</button>
+          <button type="button" class="btn" onclick={downloadFac}><Icon name="download" />{t.downloadLink}</button>
+        </div>
+        <p class="hint">{t.facilitatorLinkHint}</p>
+      </section>
+    {/if}
     {#if svg}
       <div class="qr" role="img" aria-label={t.qrAlt}>{@html svg}</div>
       <button type="button" class="btn" aria-describedby="share-present-hint" onclick={onPresent}>{t.present}</button>
@@ -92,21 +108,6 @@
         <button type="button" class="btn" onclick={() => onRotate(readOnly ? 'read' : 'edit')}>{t.changeLink}</button>
         <p class="hint">{t.changeLinkHint}</p>
       </div>
-      {#if facUrl}
-        <section class="fac" aria-labelledby="fac-title">
-          <h3 id="fac-title">{t.saveFacTitle}</h3>
-          <p class="hint">{t.saveFacHint}</p>
-          <div class="row">
-            <label class="visually-hidden" for="fac-url">{t.facilitatorLink}</label>
-            <input id="fac-url" class="input" readonly value={facUrl} onfocus={(e) => e.currentTarget.select()} />
-          </div>
-          <div class="row">
-            <button type="button" class="btn" onclick={() => copy(facUrl)}><Icon name="copy" />{t.copyLink}</button>
-            <button type="button" class="btn" onclick={downloadFac}><Icon name="download" />{t.downloadLink}</button>
-          </div>
-          <p class="hint">{t.facilitatorLinkHint}</p>
-        </section>
-      {/if}
     {:else if role === 'edit'}
       <p class="hint">{t.noReadKey}</p>
     {/if}

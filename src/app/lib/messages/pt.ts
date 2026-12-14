@@ -105,6 +105,7 @@ export default (p: Plural): Messages => ({
   emptyColumn: 'Ninguém escreveu aqui ainda.',
   noMatches: (col: string, q: string) => `Nenhuma nota de ${col} contém “${q}”.`,
   addNote: 'Adicionar nota',
+  addNoteTo: (column: string) => `Adicionar nota em ${column}`,
   columnOptions: (title: string) => `Opções da coluna ${title}`,
   readOnlyNotice: 'Você está vendo o quadro somente para leitura.',
   lockedNotice: 'O facilitador bloqueou o quadro. Você pode ler e exportar.',

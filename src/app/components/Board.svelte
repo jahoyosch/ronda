@@ -286,18 +286,26 @@
   function navigate(e: KeyboardEvent) {
     const el = e.target as HTMLElement;
     if (!el.dataset?.noteId || e.altKey || e.ctrlKey || e.metaKey || !e.key.startsWith('Arrow')) return;
-    const col = el.closest<HTMLElement>('[data-column]');
-    if (!col) return;
-    const inCol = [...col.querySelectorAll<HTMLElement>('[data-note-id]')];
-    const i = inCol.indexOf(el);
+    // Las notas forman un mosaico en dos dimensiones: se va a la nota más cercana en la dirección de la flecha.
+    const dir = e.key.slice(5);
+    const a = el.getBoundingClientRect();
+    const ax = a.left + a.width / 2;
+    const ay = a.top + a.height / 2;
     let next: HTMLElement | undefined;
-    if (e.key === 'ArrowDown') next = inCol[i + 1];
-    else if (e.key === 'ArrowUp') next = inCol[i - 1];
-    else {
-      const cols = [...document.querySelectorAll<HTMLElement>('[data-column]')];
-      const other = cols[cols.indexOf(col) + (e.key === 'ArrowLeft' ? -1 : 1)];
-      const notes = other ? [...other.querySelectorAll<HTMLElement>('[data-note-id]')] : [];
-      next = notes[Math.min(i, notes.length - 1)];
+    let best = Infinity;
+    for (const n of document.querySelectorAll<HTMLElement>('[data-note-id]')) {
+      if (n === el || n.classList.contains('drag-ghost')) continue;
+      const r = n.getBoundingClientRect();
+      const dx = r.left + r.width / 2 - ax;
+      const dy = r.top + r.height / 2 - ay;
+      const main = dir === 'Left' ? -dx : dir === 'Right' ? dx : dir === 'Up' ? -dy : dy;
+      if (main <= 4) continue;
+      const cross = dir === 'Left' || dir === 'Right' ? Math.abs(dy) : Math.abs(dx);
+      const score = main + cross * 3;
+      if (score < best) {
+        best = score;
+        next = n;
+      }
     }
     if (next) {
       e.preventDefault();
@@ -344,10 +352,23 @@
       submitComposer();
     } else if (e.key === 'Escape' && !mobile) {
       e.preventDefault();
-      const col = composing;
-      composing = null;
-      tick().then(() => document.getElementById(`add-${col}`)?.focus());
+      if (composing) closeComposer(composing);
     }
+  }
+
+  function closeComposer(col: string) {
+    composing = null;
+    tick().then(() => document.getElementById(`add-${col}`)?.focus());
+  }
+
+  /** El "+" de cada sección: en escritorio abre el compositor en la sección; en el móvil, elige la sección del compositor fijo. */
+  function addFromHead(colId: string) {
+    if (mobile) {
+      mobileColumn = colId;
+      composerInput?.focus();
+    } else if (composing === colId) {
+      document.getElementById(`compose-${colId}`)?.focus();
+    } else startComposing(colId);
   }
 
   // --- Atajos de teclado (se pueden desactivar, WCAG 2.1.4)
@@ -505,6 +526,9 @@
     {/if}
     {#if board.votesPerPerson > 0 && role !== 'read'}
       <span class="soft desktop-only">{t.votesLeft(votesLeft)}</span>
+      <span class="votes-pill mobile-only tabular" title={t.votesLeft(votesLeft)}>
+        <Icon name="vote" size={14} /><span aria-hidden="true">{votesLeft}</span><span class="visually-hidden">{t.votesLeft(votesLeft)}</span>
+      </span>
     {/if}
     {#if fac && board.deletedAt === null}
       <button
@@ -606,7 +630,43 @@
             <span class="dot" style:background={`var(--paper-${col.color})`} aria-hidden="true"></span>
             <h2>{col.title}</h2>
             <span class="count tabular" aria-hidden="true">{countLabel(col.id)}</span>
+            {#if canWrite}
+              <button
+                type="button"
+                class="add no-print"
+                id={`add-${col.id}`}
+                title={t.addNoteTo(col.title)}
+                aria-expanded={!mobile ? composing === col.id : undefined}
+                onclick={() => addFromHead(col.id)}
+              >
+                <Icon name="plus" size={18} /><span class="visually-hidden">{t.addNoteTo(col.title)}</span>
+              </button>
+            {/if}
           </div>
+          {#if canWrite && !mobile && composing === col.id}
+            <form class="composer-inline" onsubmit={submitComposer}>
+              <label class="visually-hidden" for={`compose-${col.id}`}>{t.yourIdea}</label>
+              <textarea
+                id={`compose-${col.id}`}
+                class="input note-text"
+                rows="3"
+                maxlength={LIMITS.noteText}
+                placeholder={t.ideaPlaceholder(col.title)}
+                bind:value={draft}
+                onkeydown={composerKey}
+              ></textarea>
+              {#if col.actions}
+                <label class="owner">
+                  <span>{t.ownerLabel}</span>
+                  <input class="input" maxlength={LIMITS.ownerText} bind:value={ownerDraft} onkeydown={composerKey} />
+                </label>
+              {/if}
+              <div class="row">
+                <button type="button" class="btn btn-ghost" onclick={() => closeComposer(col.id)}>{t.cancel}</button>
+                <button type="submit" class="btn btn-primary" disabled={!draft.trim()}>{t.add}</button>
+              </div>
+            </form>
+          {/if}
           <div class="notes" data-drop-column={col.id} data-scroll-y>
             {#each notes as n (n.id)}
               <Note
@@ -639,36 +699,6 @@
               </div>
             {/if}
           </div>
-          {#if canWrite && !mobile}
-            {#if composing === col.id}
-              <form class="composer-inline" onsubmit={submitComposer}>
-                <label class="visually-hidden" for={`compose-${col.id}`}>{t.yourIdea}</label>
-                <textarea
-                  id={`compose-${col.id}`}
-                  class="input note-text"
-                  rows="3"
-                  maxlength={LIMITS.noteText}
-                  placeholder={t.ideaPlaceholder(col.title)}
-                  bind:value={draft}
-                  onkeydown={composerKey}
-                ></textarea>
-                {#if col.actions}
-                  <label class="owner">
-                    <span>{t.ownerLabel}</span>
-                    <input class="input" maxlength={LIMITS.ownerText} bind:value={ownerDraft} onkeydown={composerKey} />
-                  </label>
-                {/if}
-                <div class="row">
-                  <button type="button" class="btn btn-ghost" onclick={() => (composing = null)}>{t.cancel}</button>
-                  <button type="submit" class="btn btn-primary" disabled={!draft.trim()}>{t.add}</button>
-                </div>
-              </form>
-            {:else}
-              <button type="button" class="add no-print" id={`add-${col.id}`} onclick={() => startComposing(col.id)}>
-                <Icon name="plus" />{t.addNote}
-              </button>
-            {/if}
-          {/if}
         </section>
       {/each}
     </main>
@@ -682,7 +712,7 @@
 
     {#if mobile && canWrite && !joinOpen && !presenting}
       <form class="composer no-print" onsubmit={submitComposer}>
-        <div class="composer-top">
+        <div class="composer-top" class:pick={!selected}>
           {#if selected}
             <label for="m-compose" class="label">{t.yourIdea}</label>
           {:else}
@@ -695,9 +725,6 @@
               </select>
             </label>
           {/if}
-          {#if board.votesPerPerson > 0}
-            <span class="soft small">{t.votesLeft(votesLeft)}</span>
-          {/if}
         </div>
         {#if composerCol?.actions}
           <label class="owner">
@@ -709,7 +736,7 @@
           <textarea
             id="m-compose"
             class="input"
-            rows="2"
+            rows="1"
             maxlength={LIMITS.noteText}
             aria-label={selected ? undefined : t.yourIdea}
             placeholder={t.ideaPlaceholder(composerCol?.title ?? '')}
@@ -852,6 +879,9 @@
     background: var(--surface);
     border-bottom: 1px solid var(--line);
   }
+  .bar > :not(.title):not(.spacer) {
+    flex-shrink: 0;
+  }
   .brand {
     display: grid;
     place-items: center;
@@ -876,9 +906,6 @@
   .soft {
     color: var(--ink-soft);
     white-space: nowrap;
-  }
-  .small {
-    font-size: 13px;
   }
   .presence {
     display: flex;
@@ -906,9 +933,20 @@
   .desktop-only {
     display: none;
   }
+  .votes-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--ink-soft);
+    font-weight: 600;
+    white-space: nowrap;
+  }
   @media (min-width: 640px) {
     .desktop-only {
       display: inline-flex;
+    }
+    .mobile-only {
+      display: none;
     }
     .bar {
       padding: 8px 24px;
@@ -1011,8 +1049,8 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px 24px;
-      padding: 12px 24px 0;
+      gap: 8px 16px;
+      padding: 8px 24px 0;
     }
     .chips {
       position: static;
@@ -1023,10 +1061,22 @@
       border: 0;
     }
     .chip {
-      min-height: 40px;
+      min-height: 36px;
+      gap: 6px;
+      padding: 0 10px;
+    }
+    .chip[aria-pressed='true'] {
+      padding: 0 9px;
     }
     .filters {
       padding: 0;
+    }
+    .filters .check {
+      min-height: 36px;
+    }
+    .search input {
+      min-height: 36px;
+      padding-block: 4px;
     }
   }
 
@@ -1052,7 +1102,9 @@
     margin: 0;
     padding: 8px 12px 0;
     color: var(--ink-soft);
-    min-height: 1.45em;
+  }
+  .status:empty {
+    padding-top: 0;
   }
   @media (min-width: 640px) {
     .notices,
@@ -1064,67 +1116,91 @@
     display: none;
   }
 
+  /* Secciones en una cuadrícula que se adapta al ancho (3 arriba y 2 abajo en un portátil);
+     dentro de cada sección, las notas forman un mosaico de varias por fila. */
   .board {
     display: flex;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
     align-items: flex-start;
-    padding: 12px 12px 32px;
-    overflow-x: auto;
+    padding: 8px 12px 32px;
     outline: none;
   }
   .board.mobile {
-    flex-direction: column;
-    align-items: stretch;
-    padding-bottom: 180px;
-    overflow-x: visible;
+    padding-bottom: 150px;
   }
   @media (min-width: 640px) {
     .board {
-      padding: 12px 24px 32px;
+      gap: 16px;
+      padding: 8px 24px 32px;
     }
   }
   .column {
-    flex: 0 0 288px;
+    flex: 1 1 380px;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 12px;
+    padding: 8px 8px 10px;
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--r-panel);
-  }
-  .board.mobile .column {
-    flex: none;
-  }
-  .board.single .column {
-    flex: 1 1 auto;
   }
   .col-head {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 4px 4px 4px;
+    min-height: 36px;
+    padding-inline: 4px 0;
   }
   .col-head h2 {
     margin: 0;
+    min-width: 0;
     font-size: 16px;
     font-weight: 600;
+    line-height: 1.25;
   }
   .col-head .count {
+    flex: none;
     padding: 0 8px;
     border-radius: var(--r-control);
     background: var(--canvas);
   }
+  .add {
+    flex: none;
+    margin-inline-start: auto;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-control);
+    background: var(--raised);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .add:hover,
+  .add[aria-expanded='true'] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent, #fff);
+  }
+  @media (pointer: fine) {
+    .add {
+      width: 32px;
+      height: 32px;
+    }
+  }
   .notes {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr));
+  }
+  .board.mobile .notes {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 104px), 1fr));
     align-content: start;
     gap: 8px;
     min-height: 48px;
     border-radius: var(--r-control);
-  }
-  .board.single:not(.mobile) .notes {
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   }
   :global(.notes.drop-over) {
     outline: 2px dashed var(--accent);
@@ -1142,21 +1218,6 @@
   }
   .empty p {
     margin: 0;
-  }
-  .add {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 44px;
-    border: 1px dashed var(--border);
-    border-radius: var(--r-control);
-    background: transparent;
-    color: var(--ink);
-    cursor: pointer;
-  }
-  .add:hover {
-    background: var(--raised);
   }
   .composer-inline {
     display: grid;
@@ -1181,9 +1242,13 @@
     z-index: 20;
     display: grid;
     gap: 8px;
-    padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
     background: var(--surface);
     border-top: 1px solid var(--line);
+  }
+  /* Compacto mientras no se escribe: la sección elegida ya aparece en el texto de ayuda. */
+  .composer:not(:focus-within) .composer-top.pick {
+    display: none;
   }
   .composer-top {
     display: flex;
@@ -1192,7 +1257,7 @@
     gap: 8px;
   }
   .col-pick select {
-    min-height: 40px;
+    min-height: 44px;
     padding-block: 4px;
     font-weight: 600;
   }
@@ -1204,7 +1269,16 @@
   .composer-row textarea {
     flex: 1;
     min-width: 0;
+    min-height: 48px;
     resize: none;
+  }
+  .composer:not(:focus-within) .composer-row textarea:placeholder-shown {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .composer:focus-within .composer-row textarea {
+    min-height: 88px;
   }
   .composer-row .btn {
     min-height: 48px;
@@ -1249,11 +1323,12 @@
   :global(body.presenting) .board {
     padding-inline-end: 260px;
   }
-  :global(body.presenting) .column {
-    flex-basis: 340px;
+  :global(body.presenting) .notes {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+    gap: 8px;
   }
-  :global(body.presenting .note-text) {
-    font-size: 22px;
+  :global(body.presenting .note .note-text) {
+    font-size: 20px;
   }
   :global(body.presenting) .title {
     font-size: 25px;

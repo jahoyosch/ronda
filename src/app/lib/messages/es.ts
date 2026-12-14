@@ -106,6 +106,7 @@ export default (p: Plural) => ({
   emptyColumn: 'Nadie ha escrito aquí todavía.',
   noMatches: (col: string, q: string) => `Ninguna nota de ${col} contiene “${q}”.`,
   addNote: 'Añadir nota',
+  addNoteTo: (column: string) => `Añadir nota en ${column}`,
   columnOptions: (title: string) => `Opciones de la columna ${title}`,
   readOnlyNotice: 'Estás viendo el tablero en solo lectura.',
   lockedNotice: 'El facilitador ha bloqueado el tablero. Puedes leerlo y exportarlo.',

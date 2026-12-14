@@ -103,6 +103,7 @@ export default (p: Plural): Messages => ({
   emptyColumn: 'Nobody has written here yet.',
   noMatches: (col: string, q: string) => `No note in ${col} contains “${q}”.`,
   addNote: 'Add note',
+  addNoteTo: (column: string) => `Add note to ${column}`,
   columnOptions: (title: string) => `Options for column ${title}`,
   readOnlyNotice: 'You are viewing this board read-only.',
   lockedNotice: 'The facilitator has locked the board. You can read and export it.',

@@ -72,7 +72,7 @@ async function touchDrag(page, from, to) {
   check((await share.getByRole('heading', { name: 'Guarda tu enlace de facilitador' }).count()) === 1, 'avisa de guardar el enlace de facilitador');
   await share.getByRole('button', { name: 'Cerrar' }).click();
   await F.waitForTimeout(100);
-  check((await F.evaluate(() => document.activeElement?.textContent?.trim())) === 'Añadir nota', 'al cerrar "Invita a tu equipo" el foco va a "Añadir nota"');
+  check((await F.evaluate(() => document.activeElement?.textContent?.trim() ?? '')).startsWith('Añadir nota en'), 'al cerrar "Invita a tu equipo" el foco va al "+" de la primera sección');
   check((await F.getByRole('dialog', { name: '¿Cómo te verán los demás?' }).count()) === 0 || !(await F.getByRole('dialog', { name: '¿Cómo te verán los demás?' }).isVisible()), 'quien crea el tablero entra directo, sin preguntarle el nombre');
 
   console.log('Unirse desde el móvil');
@@ -81,7 +81,11 @@ async function touchDrag(page, from, to) {
   check((await M.locator('form.composer').count()) === 0, 'la hoja de entrada no deja ver el campo de escribir detrás');
   await M.getByLabel('Tu nombre en este tablero').fill('Nuria A.');
   await M.getByRole('button', { name: 'Entrar al tablero' }).click();
-  check((await M.getByRole('combobox', { name: 'Columna' }).evaluate((el) => el.options[el.selectedIndex]?.text)) === 'Qué fue bien', 'el selector de columna del móvil muestra la columna elegida');
+  check((await M.getByRole('combobox', { name: 'Columna' }).count()) === 0, 'el compositor del móvil ocupa una sola fila mientras no se escribe');
+  await M.getByRole('button', { name: 'Añadir nota en Qué fue bien' }).click();
+  check((await M.getByRole('combobox', { name: 'Columna' }).evaluate((el) => el.options[el.selectedIndex]?.text)) === 'Qué fue bien', 'el "+" de una sección abre el compositor del móvil con esa sección elegida');
+  await M.keyboard.press('Escape');
+  await M.evaluate(() => document.activeElement?.blur());
   await F.getByText('2 conectados').waitFor();
   check(true, 'presencia: el facilitador ve 2 conectados');
 
@@ -109,11 +113,11 @@ async function touchDrag(page, from, to) {
   await M.getByRole('button', { name: /^Votar/ }).first().click();
   await F.getByRole('button', { name: 'Votar. 1 voto' }).waitFor();
   check(true, 'el voto del móvil llega al facilitador');
-  await M.locator('form.composer').getByText('Te quedan 2 votos').waitFor();
+  await M.locator('.votes-pill').getByText('Te quedan 2 votos').waitFor({ state: 'attached' });
   check(true, 'el móvil ve "Te quedan 2 votos"');
 
   console.log('Acciones');
-  await F.locator('section[data-column]', { hasText: 'Acciones' }).getByRole('button', { name: 'Añadir nota' }).click();
+  await F.locator('section[data-column]', { hasText: 'Acciones' }).getByRole('button', { name: /^Añadir nota en/ }).click();
   await F.keyboard.type('Revisar PR en 24 h');
   await F.getByLabel('Responsable (opcional)').fill('Nuria');
   await F.keyboard.press('Enter');

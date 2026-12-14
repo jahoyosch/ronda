@@ -110,6 +110,7 @@
     class:fresh
     class:mine-hidden={ownHidden}
     class:pending={note.pending}
+    class:editing
     style:--paper={`var(--paper-${column.color})`}
     style:animation-delay={flip ? `${flipDelay}ms` : undefined}
     data-note-id={note.id}
@@ -176,9 +177,14 @@
 {/if}
 
 <style>
+  /* Nota en mosaico: compacta, texto centrado y los votos abajo, como una nota adhesiva. */
   .note {
+    container-type: inline-size;
     position: relative;
-    padding: 12px 14px 8px;
+    display: flex;
+    flex-direction: column;
+    min-height: 96px;
+    padding: 8px 8px 4px;
     border-radius: var(--r-note);
     background: var(--paper);
     color: var(--note-ink);
@@ -189,6 +195,10 @@
     -webkit-user-select: none;
     cursor: grab;
   }
+  /* Al editar, la nota ocupa toda la fila de su sección para escribir con comodidad. */
+  .note.editing {
+    grid-column: 1 / -1;
+  }
   .note:focus-visible {
     outline-offset: 3px;
   }
@@ -196,7 +206,9 @@
     opacity: 0.75;
   }
   .note.hidden {
-    min-height: 72px;
+    flex-direction: row;
+    text-align: center;
+    font-size: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -208,31 +220,45 @@
     box-shadow: none;
   }
   .text {
-    margin: 0 0 10px;
+    flex: 1;
+    margin: 0 0 6px;
+    font-size: 15px;
+    line-height: 1.3;
+    text-align: center;
+    overflow-wrap: break-word;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 7;
+    line-clamp: 7;
+    overflow: hidden;
   }
   .mine-hidden {
     border: 1px dashed var(--note-ink-soft);
   }
   .own-hint {
-    margin: -4px 0 6px;
+    margin: -2px 0 4px;
+    text-align: center;
     font-size: 13px;
     color: var(--note-ink-soft);
   }
   .owner {
-    margin: -4px 0 8px;
-    font-size: 14px;
+    margin: -2px 0 4px;
+    text-align: center;
+    font-size: 13px;
     font-weight: 600;
     color: var(--note-ink-soft);
   }
   .meta {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
   }
   .author {
+    order: 1;
     flex: 1;
     min-width: 0;
-    font-size: 13px;
+    text-align: center;
+    font-size: 12px;
     color: var(--note-ink-soft);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -244,14 +270,16 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    height: 44px;
+    height: 40px;
     min-width: 44px;
     border-radius: var(--r-control);
     color: var(--note-ink);
     cursor: pointer;
   }
   .vote {
-    padding: 0 10px;
+    order: 0;
+    gap: 4px;
+    padding: 0 8px;
     border: 1px solid rgb(24 34 45 / 0.35);
     background: rgb(255 255 255 / 0.35);
     font-weight: 600;
@@ -264,7 +292,10 @@
     cursor: default;
   }
   .more {
-    width: 44px;
+    order: 2;
+    margin-inline-start: auto;
+    width: 40px;
+    min-width: 40px;
     border: 0;
     background: transparent;
   }
@@ -272,14 +303,33 @@
   .more:focus-visible {
     outline-color: #0b7a63;
   }
-  @media (min-width: 1025px) and (pointer: fine) {
+  @media (pointer: fine) {
+    .text {
+      font-size: 14px;
+    }
     .vote,
     .more {
-      height: 32px;
+      height: 28px;
+    }
+    .vote {
+      min-width: 40px;
     }
     .more {
-      width: 32px;
-      min-width: 32px;
+      width: 28px;
+      min-width: 28px;
+    }
+  }
+  /* En notas estrechas (tres por fila en el móvil) se quita el autor y el texto se ajusta. */
+  @container (max-width: 130px) {
+    .author {
+      visibility: hidden;
+    }
+    .text {
+      font-size: 13.5px;
+      hyphens: auto;
+    }
+    .vote {
+      padding: 0 6px;
     }
   }
   .edit {

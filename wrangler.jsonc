@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ronda",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // El Worker pasa primero para añadir cabeceras de seguridad a todo.
+    "run_worker_first": true
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "BOARDS", "class_name": "BoardRoom" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["BoardRoom"] }],
+  "vars": {
+    // Clave pública de Turnstile. Vacía = sin verificación (útil en local).
+    "TURNSTILE_SITE_KEY": ""
+  },
+  "observability": { "enabled": true },
+  "send_metrics": false
+}

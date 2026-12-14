@@ -91,8 +91,8 @@
     return () => mq.removeEventListener('change', on);
   });
   $effect(() => {
-    document.body.classList.toggle('has-composer', mobile && canWrite);
-    return () => document.body.classList.remove('has-composer');
+    document.body.classList.toggle('board-sticky', mobile);
+    return () => document.body.classList.remove('board-sticky');
   });
 
   // --- Hojas
@@ -318,31 +318,30 @@
   let composing = $state<string | null>(null);
   let draft = $state('');
   let ownerDraft = $state('');
-  let mobileColumn = $state<string | null>(null);
-  let composerInput = $state<HTMLTextAreaElement>();
-  const composerColumn = $derived(
-    board ? (selected?.id ?? board.columns.find((c) => c.id === mobileColumn)?.id ?? board.columns[0]?.id ?? null) : null
-  );
-  const composerCol = $derived(board?.columns.find((c) => c.id === (mobile ? composerColumn : composing)) ?? null);
 
   async function startComposing(colId: string) {
     composing = colId;
     draft = '';
     ownerDraft = '';
     await tick();
-    document.getElementById(`compose-${colId}`)?.focus();
+    const el = document.getElementById(`compose-${colId}`);
+    el?.scrollIntoView({ block: 'nearest' });
+    el?.focus();
   }
 
   function submitComposer(e?: Event) {
     e?.preventDefault();
-    const col = mobile ? composerColumn : composing;
+    const col = composing;
     if (!col) return;
     if (addNote(col, draft, ownerDraft)) {
       draft = '';
       ownerDraft = '';
-      // El foco vuelve al texto de la nota, listo para la siguiente idea (también desde "Responsable").
-      if (mobile) composerInput?.focus();
-      else document.getElementById(`compose-${col}`)?.focus();
+      // La nota se queda en su sitio y aparece otra en blanco, lista para la siguiente idea.
+      tick().then(() => {
+        const el = document.getElementById(`compose-${col}`);
+        el?.scrollIntoView({ block: 'nearest' });
+        el?.focus();
+      });
     }
   }
 
@@ -350,25 +349,31 @@
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
       submitComposer();
-    } else if (e.key === 'Escape' && !mobile) {
+    } else if (e.key === 'Escape') {
       e.preventDefault();
+      e.stopPropagation();
       if (composing) closeComposer(composing);
     }
   }
 
-  function closeComposer(col: string) {
+  function closeComposer(col: string, refocus = true) {
     composing = null;
-    tick().then(() => document.getElementById(`add-${col}`)?.focus());
+    draft = '';
+    ownerDraft = '';
+    if (refocus) tick().then(() => document.getElementById(`add-${col}`)?.focus());
   }
 
-  /** El "+" de cada sección: en escritorio abre el compositor en la sección; en el móvil, elige la sección del compositor fijo. */
+  /** Al salir de una nota nueva sin texto, desaparece (como un post-it que no llegó a escribirse). */
+  function draftBlur(e: FocusEvent, col: string) {
+    const to = e.relatedTarget as Node | null;
+    if (to && (e.currentTarget as HTMLElement).contains(to)) return;
+    if (!draft.trim() && composing === col) closeComposer(col, false);
+  }
+
+  /** El "+" de cada sección pone una nota nueva en blanco dentro de la sección, en su sitio. */
   function addFromHead(colId: string) {
-    if (mobile) {
-      mobileColumn = colId;
-      composerInput?.focus();
-    } else if (composing === colId) {
-      document.getElementById(`compose-${colId}`)?.focus();
-    } else startComposing(colId);
+    if (composing === colId) document.getElementById(`compose-${colId}`)?.focus();
+    else startComposing(colId);
   }
 
   // --- Atajos de teclado (se pueden desactivar, WCAG 2.1.4)
@@ -388,8 +393,7 @@
       e.preventDefault();
     } else if ((e.key === 'n' || e.key === 'N') && canWrite) {
       e.preventDefault();
-      if (mobile) composerInput?.focus();
-      else startComposing(selected?.id ?? board.columns[0].id);
+      startComposing(selected?.id ?? board.columns[0].id);
     } else if ((e.key === 'v' || e.key === 'V') && el.dataset?.noteId) {
       const n = board.notes.find((x) => x.id === el.dataset.noteId);
       if (n && !n.hidden && canWrite && board.votesPerPerson > 0) {
@@ -636,37 +640,13 @@
                 class="add no-print"
                 id={`add-${col.id}`}
                 title={t.addNoteTo(col.title)}
-                aria-expanded={!mobile ? composing === col.id : undefined}
+                aria-expanded={composing === col.id}
                 onclick={() => addFromHead(col.id)}
               >
                 <Icon name="plus" size={18} /><span class="visually-hidden">{t.addNoteTo(col.title)}</span>
               </button>
             {/if}
           </div>
-          {#if canWrite && !mobile && composing === col.id}
-            <form class="composer-inline" onsubmit={submitComposer}>
-              <label class="visually-hidden" for={`compose-${col.id}`}>{t.yourIdea}</label>
-              <textarea
-                id={`compose-${col.id}`}
-                class="input note-text"
-                rows="3"
-                maxlength={LIMITS.noteText}
-                placeholder={t.ideaPlaceholder(col.title)}
-                bind:value={draft}
-                onkeydown={composerKey}
-              ></textarea>
-              {#if col.actions}
-                <label class="owner">
-                  <span>{t.ownerLabel}</span>
-                  <input class="input" maxlength={LIMITS.ownerText} bind:value={ownerDraft} onkeydown={composerKey} />
-                </label>
-              {/if}
-              <div class="row">
-                <button type="button" class="btn btn-ghost" onclick={() => closeComposer(col.id)}>{t.cancel}</button>
-                <button type="submit" class="btn btn-primary" disabled={!draft.trim()}>{t.add}</button>
-              </div>
-            </form>
-          {/if}
           <div class="notes" data-drop-column={col.id} data-scroll-y>
             {#each notes as n (n.id)}
               <Note
@@ -690,7 +670,38 @@
                 onKeyMove={(dir) => keyMove(n, dir)}
               />
             {/each}
-            {#if notes.length === 0}
+            {#if canWrite && composing === col.id}
+              <form
+                class="draft"
+                style:--paper={`var(--paper-${col.color})`}
+                onsubmit={submitComposer}
+                onfocusout={(e) => draftBlur(e, col.id)}
+              >
+                <label class="visually-hidden" for={`compose-${col.id}`}>{t.addNoteTo(col.title)}</label>
+                <textarea
+                  id={`compose-${col.id}`}
+                  class="note-text"
+                  rows="3"
+                  maxlength={LIMITS.noteText}
+                  placeholder={t.yourIdea}
+                  bind:value={draft}
+                  onkeydown={composerKey}
+                ></textarea>
+                {#if col.actions}
+                  <label class="draft-owner">
+                    <span class="visually-hidden">{t.ownerLabel}</span>
+                    <input maxlength={LIMITS.ownerText} placeholder={t.ownerLabel} bind:value={ownerDraft} onkeydown={composerKey} />
+                  </label>
+                {/if}
+                <div class="draft-actions">
+                  <button type="button" class="draft-cancel" aria-label={t.cancel} title={t.cancel} onclick={() => closeComposer(col.id)}>
+                    <Icon name="close" size={16} />
+                  </button>
+                  <button type="submit" class="draft-add" disabled={!draft.trim()}>{t.add}</button>
+                </div>
+              </form>
+            {/if}
+            {#if notes.length === 0 && composing !== col.id}
               <div class="empty">
                 <p>{q ? t.noMatches(col.title, query.trim()) : t.emptyColumn}</p>
                 {#if q}
@@ -710,44 +721,6 @@
       </aside>
     {/if}
 
-    {#if mobile && canWrite && !joinOpen && !presenting}
-      <form class="composer no-print" onsubmit={submitComposer}>
-        <div class="composer-top" class:pick={!selected}>
-          {#if selected}
-            <label for="m-compose" class="label">{t.yourIdea}</label>
-          {:else}
-            <label class="col-pick">
-              <span class="visually-hidden">{t.composerColumn}</span>
-              <select class="input" value={composerColumn} onchange={(e) => (mobileColumn = e.currentTarget.value)}>
-                {#each board.columns as c}
-                  <option value={c.id}>{c.title}</option>
-                {/each}
-              </select>
-            </label>
-          {/if}
-        </div>
-        {#if composerCol?.actions}
-          <label class="owner">
-            <span class="visually-hidden">{t.ownerLabel}</span>
-            <input class="input" maxlength={LIMITS.ownerText} bind:value={ownerDraft} placeholder={t.ownerLabel} />
-          </label>
-        {/if}
-        <div class="composer-row">
-          <textarea
-            id="m-compose"
-            class="input"
-            rows="1"
-            maxlength={LIMITS.noteText}
-            aria-label={selected ? undefined : t.yourIdea}
-            placeholder={t.ideaPlaceholder(composerCol?.title ?? '')}
-            bind:this={composerInput}
-            bind:value={draft}
-            onkeydown={composerKey}
-          ></textarea>
-          <button type="submit" class="btn btn-primary" disabled={!draft.trim()}>{t.add}</button>
-        </div>
-      </form>
-    {/if}
   {/if}
 
   <div class="visually-hidden" aria-live="polite">{announce}</div>
@@ -763,7 +736,7 @@
     facilitatorKey={fac ? key! : undefined}
     onRotate={(w) => conn?.rotateLink(w)}
     returnFocus={() =>
-      (board && document.getElementById(`add-${board.columns[0]?.id}`)) || composerInput || document.getElementById('board-main')}
+      (board && document.getElementById(`add-${board.columns[0]?.id}`)) || document.getElementById('board-main')}
     boardTitle={board.title}
     onPresent={() => {
       shareOpen = false;
@@ -1126,9 +1099,6 @@
     padding: 8px 12px 32px;
     outline: none;
   }
-  .board.mobile {
-    padding-bottom: 150px;
-  }
   @media (min-width: 640px) {
     .board {
       gap: 16px;
@@ -1191,16 +1161,19 @@
       height: 32px;
     }
   }
+  /* Post-its separados: hueco claro entre notas para que cada una se distinga. */
   .notes {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr));
+    align-content: start;
+    gap: 10px;
+    min-height: 48px;
+    padding: 2px;
+    border-radius: var(--r-control);
   }
   .board.mobile .notes {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 104px), 1fr));
-    align-content: start;
     gap: 8px;
-    min-height: 48px;
-    border-radius: var(--r-control);
   }
   :global(.notes.drop-over) {
     outline: 2px dashed var(--accent);
@@ -1219,69 +1192,94 @@
   .empty p {
     margin: 0;
   }
-  .composer-inline {
-    display: grid;
-    gap: 8px;
-  }
-  .composer-inline .row {
+  /* Nota nueva: un post-it en blanco del color de la sección, donde se escribe directamente. */
+  .draft {
     display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-  }
-  .owner {
-    display: grid;
+    flex-direction: column;
     gap: 4px;
-    font-size: 14px;
-    font-weight: 600;
+    min-height: 112px;
+    padding: 8px 8px 6px;
+    border-radius: var(--r-note);
+    background: var(--paper);
+    color: var(--note-ink);
+    box-shadow: var(--note-shadow);
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
-
-  .composer {
-    position: fixed;
-    inset-inline: 0;
-    bottom: 0;
-    z-index: 20;
-    display: grid;
-    gap: 8px;
-    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
-    background: var(--surface);
-    border-top: 1px solid var(--line);
-  }
-  /* Compacto mientras no se escribe: la sección elegida ya aparece en el texto de ayuda. */
-  .composer:not(:focus-within) .composer-top.pick {
-    display: none;
-  }
-  .composer-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-  }
-  .col-pick select {
-    min-height: 44px;
-    padding-block: 4px;
-    font-weight: 600;
-  }
-  .composer-row {
-    display: flex;
-    gap: 8px;
-    align-items: flex-end;
-  }
-  .composer-row textarea {
-    flex: 1;
-    min-width: 0;
-    min-height: 48px;
+  .draft textarea,
+  .draft input {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--note-ink);
+    font: inherit;
     resize: none;
+    outline: none;
   }
-  .composer:not(:focus-within) .composer-row textarea:placeholder-shown {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .draft textarea {
+    flex: 1;
+    min-height: 60px;
+    font-size: 15px;
+    line-height: 1.3;
+    text-align: center;
   }
-  .composer:focus-within .composer-row textarea {
-    min-height: 88px;
+  .draft input {
+    font-size: 13px;
+    text-align: center;
+    border-top: 1px dashed rgb(24 34 45 / 0.35);
+    padding-top: 4px;
   }
-  .composer-row .btn {
-    min-height: 48px;
+  .draft ::placeholder {
+    color: var(--note-ink-soft);
+    opacity: 1;
+  }
+  /* En el móvil la nota nueva ocupa dos huecos para escribir cómodo; 16px evita el zoom de iOS al enfocar. */
+  .board.mobile .draft {
+    grid-column: span 2;
+  }
+  .board.mobile .draft textarea {
+    font-size: 16px;
+  }
+  .draft-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .draft-cancel,
+  .draft-add {
+    height: 36px;
+    border-radius: var(--r-control);
+    cursor: pointer;
+    color: var(--note-ink);
+  }
+  .draft-cancel {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    border: 0;
+    background: transparent;
+  }
+  .draft-add {
+    padding: 0 12px;
+    border: 0;
+    background: #0b7a63;
+    color: #fff;
+    font-weight: 600;
+  }
+  .draft-add:disabled {
+    background: rgb(24 34 45 / 0.18);
+    color: var(--note-ink-soft);
+    cursor: default;
+  }
+  @media (pointer: fine) {
+    .draft-cancel,
+    .draft-add {
+      height: 28px;
+    }
+    .draft-cancel {
+      width: 28px;
+    }
   }
 
   .menu {
@@ -1317,7 +1315,7 @@
   :global(body.presenting) .notices,
   :global(body.presenting) .status,
   :global(body.presenting) .add,
-  :global(body.presenting) .composer-inline {
+  :global(body.presenting) .draft {
     display: none;
   }
   :global(body.presenting) .board {

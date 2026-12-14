@@ -78,22 +78,30 @@ async function touchDrag(page, from, to) {
   console.log('Unirse desde el móvil');
   await M.goto(editUrl.replace(/^https?:\/\/[^/]+/, BASE));
   await M.getByRole('dialog', { name: '¿Cómo te verán los demás?' }).waitFor();
-  check((await M.locator('form.composer').count()) === 0, 'la hoja de entrada no deja ver el campo de escribir detrás');
+  check((await M.locator('form.draft').count()) === 0, 'la hoja de entrada no deja ver ninguna nota a medio escribir detrás');
   await M.getByLabel('Tu nombre en este tablero').fill('Nuria A.');
   await M.getByRole('button', { name: 'Entrar al tablero' }).click();
-  check((await M.getByRole('combobox', { name: 'Columna' }).count()) === 0, 'el compositor del móvil ocupa una sola fila mientras no se escribe');
+  check((await M.locator('form.composer').count()) === 0, 'el móvil no tiene una caja fija para escribir que tape el tablero');
   await M.getByRole('button', { name: 'Añadir nota en Qué fue bien' }).click();
-  check((await M.getByRole('combobox', { name: 'Columna' }).evaluate((el) => el.options[el.selectedIndex]?.text)) === 'Qué fue bien', 'el "+" de una sección abre el compositor del móvil con esa sección elegida');
+  const draft = M.locator('section[data-column]', { hasText: 'Qué fue bien' }).locator('form.draft textarea');
+  check(await draft.evaluate((el) => el === document.activeElement), 'el "+" pone una nota en blanco dentro de la sección, lista para escribir');
   await M.keyboard.press('Escape');
-  await M.evaluate(() => document.activeElement?.blur());
+  check((await M.locator('form.draft').count()) === 0, 'Escape quita la nota en blanco');
   await F.getByText('2 conectados').waitFor();
   check(true, 'presencia: el facilitador ve 2 conectados');
+
+  // Añadir desde el móvil: "+" de la sección, escribir en la nota y "Añadir".
+  async function mAdd(text) {
+    const ta = M.locator('form.draft textarea');
+    if (!(await ta.count())) await M.getByRole('button', { name: 'Añadir nota en Qué mejorar' }).click();
+    await ta.fill(text);
+    await M.locator('form.draft').getByRole('button', { name: 'Añadir', exact: true }).click();
+  }
 
   console.log('Notas ocultas hasta revelar');
   await F.getByRole('button', { name: 'Ocultar notas' }).click();
   await M.getByRole('button', { name: /^Qué mejorar/ }).click();
-  await M.getByPlaceholder('Escribe una idea para Qué mejorar').fill('Las revisiones de código tardan más de 2 días');
-  await M.getByRole('button', { name: 'Añadir', exact: true }).click();
+  await mAdd('Las revisiones de código tardan más de 2 días');
   await M.getByText('Tu nota. Los demás la verán al revelar.').waitFor();
   await F.getByRole('article', { name: 'Nota oculta' }).waitFor();
   const facHtml = await F.content();
@@ -106,8 +114,7 @@ async function touchDrag(page, from, to) {
   console.log('Votos limitados');
   await F.getByLabel('Nombre del tablero', { exact: true }).count(); // no-op
   for (const text of ['Demasiadas reuniones el lunes', 'El entorno de pruebas se cae']) {
-    await M.getByPlaceholder('Escribe una idea para Qué mejorar').fill(text);
-    await M.getByRole('button', { name: 'Añadir', exact: true }).click();
+    await mAdd(text);
   }
   await M.getByText('El entorno de pruebas se cae').waitFor();
   await M.getByRole('button', { name: /^Votar/ }).first().click();
@@ -204,7 +211,7 @@ async function touchDrag(page, from, to) {
   await F.getByRole('button', { name: 'Bloquear tablero' }).click();
   await F.keyboard.press('Escape');
   await M.getByText('El facilitador ha bloqueado el tablero. Puedes leerlo y exportarlo.').waitFor();
-  check((await M.getByPlaceholder(/Escribe una idea/).count()) === 0, 'con el tablero bloqueado el móvil no puede escribir');
+  check((await M.getByRole('button', { name: /^Añadir nota en/ }).count()) === 0, 'con el tablero bloqueado el móvil no puede escribir');
   await F.screenshot({ path: `${SHOTS}/2-escritorio.png` });
   await F.getByRole('button', { name: 'Compartir' }).click();
   await F.getByRole('dialog', { name: 'Invita a tu equipo' }).getByRole('button', { name: 'Cambiar enlace' }).click();

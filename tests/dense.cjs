@@ -94,6 +94,13 @@ async function seed() {
     const overflow = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     console.log(`${name}: ${visible} notas enteras a la vista; desbordamiento horizontal: ${overflow}`);
     await p.screenshot({ path: path.join(OUT, `${PREFIX}-${name}.png`) });
+    if (process.env.NEW_NOTE) {
+      await p.getByRole('button', { name: 'Añadir nota en Compromisos' }).click();
+      await p.keyboard.type('Medir el avance cada trimestre');
+      await p.waitForTimeout(200);
+      await p.screenshot({ path: path.join(OUT, `${PREFIX}-${name}-nueva.png`) });
+      await p.keyboard.press('Escape');
+    }
     if (name === 'movil') {
       await p.evaluate(() => scrollTo(0, document.querySelectorAll('section[data-column]')[1].offsetTop - 130));
       await p.waitForTimeout(300);

@@ -188,7 +188,8 @@
     border-radius: var(--r-note);
     background: var(--paper);
     color: var(--note-ink);
-    box-shadow: 0 1px 0 rgb(24 34 45 / 0.12);
+    border: 1px solid rgb(24 34 45 / 0.14);
+    box-shadow: var(--note-shadow);
     touch-action: manipulation;
     -webkit-touch-callout: none;
     user-select: none;

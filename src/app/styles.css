@@ -25,7 +25,9 @@
 
   --hidden-bg: #dde3e8;
 
-  --r-note: 2px;
+  --r-note: 3px;
+  /* Sombra de post-it: despegado del fondo, con la esquina inferior algo levantada. */
+  --note-shadow: 0 1px 1px rgb(24 34 45 / 0.12), 0 3px 6px -1px rgb(24 34 45 / 0.22);
   --r-control: 8px;
   --r-panel: 16px;
 
@@ -43,6 +45,7 @@
   :root {
     --canvas: #12171c;
     --canvas-dot: #26313b;
+    --note-shadow: 0 1px 1px rgb(0 0 0 / 0.4), 0 4px 8px -1px rgb(0 0 0 / 0.55);
     --surface: #1b232b;
     --raised: #222c35;
     --ink: #e6ebef;
@@ -69,9 +72,8 @@ html {
   scroll-padding-top: 72px;
 }
 @media (max-width: 639px) {
-  html:has(body.has-composer) {
+  html:has(body.board-sticky) {
     scroll-padding-top: 140px;
-    scroll-padding-bottom: 170px;
   }
 }
 

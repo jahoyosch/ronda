@@ -61,12 +61,4 @@
       opacity: 0;
     }
   }
-  :global(body.has-composer) .toasts {
-    bottom: calc(150px + env(safe-area-inset-bottom));
-  }
-  @media (min-width: 640px) {
-    :global(body.has-composer) .toasts {
-      bottom: calc(16px + env(safe-area-inset-bottom));
-    }
-  }
 </style>

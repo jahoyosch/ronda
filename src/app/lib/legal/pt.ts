@@ -92,7 +92,7 @@ const pt: LegalSet = {
     intro:
       'O Ronda foi feito para precisar de muito poucos dados: sem contas, sem cookies, sem análise de uso e sem anúncios. Aqui explicamos quais dados são tratados, para quê, por quanto tempo e quais são seus direitos.',
     sections: [
-      { h: 'Controlador', body: ['O controlador dos dados é {operator}. Para qualquer assunto de privacidade, escreva para {email}.'] },
+      { h: 'Controlador', body: ['O controlador dos dados é {operator}, com endereço em {address} e telefone {phone}. Para qualquer assunto de privacidade, escreva para {email}.'] },
       {
         h: 'Quais dados tratamos',
         body: [

@@ -26,6 +26,8 @@
     s
       .replaceAll('{operator}', LEGAL.operator + (LEGAL.operatorId ? ` (${LEGAL.operatorId})` : ''))
       .replaceAll('{country}', LEGAL.country[i18n.lang])
+      .replaceAll('{address}', LEGAL.address)
+      .replaceAll('{phone}', LEGAL.phone)
       .split('{email}');
   const isList = (b: LegalBlock): b is string[] => Array.isArray(b);
 </script>

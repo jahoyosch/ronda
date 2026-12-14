@@ -97,7 +97,7 @@ const es: LegalSet = {
     sections: [
       {
         h: 'Responsable',
-        body: ['El responsable del tratamiento es {operator}. Para cualquier asunto de privacidad, escribe a {email}.']
+        body: ['El responsable del tratamiento es {operator}, con domicilio en {address} y teléfono {phone}. Para cualquier asunto de privacidad, escribe a {email}.']
       },
       {
         h: 'Qué datos tratamos',

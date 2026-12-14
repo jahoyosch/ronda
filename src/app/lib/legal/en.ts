@@ -91,7 +91,7 @@ const en: LegalSet = {
     intro:
       'Ronda is built to need very little data: no accounts, no cookies, no analytics and no ads. This page explains what data is processed, why, for how long and what rights you have.',
     sections: [
-      { h: 'Controller', body: ['The data controller is {operator}. For any privacy matter, write to {email}.'] },
+      { h: 'Controller', body: ['The data controller is {operator}, located at {address}, phone {phone}. For any privacy matter, write to {email}.'] },
       {
         h: 'What data we process',
         body: [

@@ -623,13 +623,14 @@
       class="board"
       class:single={!!selected}
       class:mobile
+      style:--cols={Math.min(visibleColumns.length, 6)}
       data-board-scroll
       tabindex="-1"
       onkeydown={navigate}
     >
       {#each visibleColumns as col (col.id)}
         {@const notes = notesOf(col.id, board)}
-        <section class="column" data-column aria-label={t.columnLabel(col.title, totalOf(col.id))}>
+        <section class="column" data-column style:--sec={`var(--paper-${col.color})`} aria-label={t.columnLabel(col.title, totalOf(col.id))}>
           <div class="col-head">
             <span class="dot" style:background={`var(--paper-${col.color})`} aria-hidden="true"></span>
             <h2>{col.title}</h2>
@@ -1089,8 +1090,8 @@
     display: none;
   }
 
-  /* Secciones en una cuadrícula que se adapta al ancho (3 arriba y 2 abajo en un portátil);
-     dentro de cada sección, las notas forman un mosaico de varias por fila. */
+  /* Secciones repartidas a lo ancho: en escritorio, una pista por sección (hasta 6 por fila),
+     como en un tablero de pared; dentro de cada sección, las notas forman un mosaico. */
   .board {
     display: flex;
     flex-wrap: wrap;
@@ -1105,23 +1106,38 @@
       padding: 8px 24px 32px;
     }
   }
+  @media (min-width: 1024px) {
+    .board {
+      display: grid;
+      grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
+      gap: 12px;
+    }
+  }
   .column {
-    flex: 1 1 380px;
+    flex: 1 1 300px;
     min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 8px 8px 10px;
+    padding: 0 8px 10px;
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--r-panel);
   }
+  /* La cabecera lleva el color de la sección: se reconoce cada una de un vistazo. */
   .col-head {
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 36px;
-    padding-inline: 4px 0;
+    min-height: 40px;
+    margin: 0 -8px;
+    padding: 4px 6px 4px 12px;
+    border-radius: calc(var(--r-panel) - 1px) calc(var(--r-panel) - 1px) 0 0;
+    background: var(--sec);
+    color: var(--note-ink);
+  }
+  .col-head .dot {
+    display: none;
   }
   .col-head h2 {
     margin: 0;
@@ -1134,7 +1150,13 @@
     flex: none;
     padding: 0 8px;
     border-radius: var(--r-control);
-    background: var(--canvas);
+    background: rgb(255 255 255 / 0.55);
+    color: var(--note-ink);
+  }
+  .col-head .add:not(:hover):not([aria-expanded='true']) {
+    border-color: rgb(24 34 45 / 0.4);
+    background: rgb(255 255 255 / 0.6);
+    color: var(--note-ink);
   }
   .add {
     flex: none;
@@ -1164,9 +1186,9 @@
   /* Post-its separados: hueco claro entre notas para que cada una se distinga. */
   .notes {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 100px), 1fr));
     align-content: start;
-    gap: 10px;
+    gap: 8px;
     min-height: 48px;
     padding: 2px;
     border-radius: var(--r-control);
@@ -1322,7 +1344,7 @@
     padding-inline-end: 260px;
   }
   :global(body.presenting) .notes {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
     gap: 8px;
   }
   :global(body.presenting .note .note-text) {

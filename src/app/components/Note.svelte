@@ -92,14 +92,14 @@
 {#if note.hidden}
   <article
     class="note hidden"
+    style:--paper={`var(--paper-${column.color})`}
     data-note-id={note.id}
     tabindex="-1"
     aria-label={t.hiddenNote}
     use:draggable={{ noteId: note.id, onDrop }}
     data-drag-disabled={!canWrite}
   >
-    <Icon name="eyeOff" size={18} />
-    <span>{t.hiddenNote}</span>
+    <Icon name="eyeOff" size={16} />
   </article>
 {:else}
   <!-- Patrón "feed" de ARIA: cada nota es un artículo enfocable que se recorre con las flechas. -->
@@ -160,6 +160,7 @@
             type="button"
             class="vote tabular"
             class:on={note.myVote}
+            class:zero={note.votes === 0}
             aria-pressed={note.myVote}
             aria-label={note.myVote ? t.unvote(note.votes) : t.vote(note.votes)}
             disabled={!canWrite || !votesOn || note.pending}
@@ -177,14 +178,14 @@
 {/if}
 
 <style>
-  /* Nota en mosaico: compacta, texto centrado y los votos abajo, como una nota adhesiva. */
+  /* Nota en mosaico: compacta, texto a la izquierda y los votos abajo, como una nota adhesiva. */
   .note {
     container-type: inline-size;
     position: relative;
     display: flex;
     flex-direction: column;
-    min-height: 96px;
-    padding: 8px 8px 4px;
+    min-height: 64px;
+    padding: 7px 8px 3px;
     border-radius: var(--r-note);
     background: var(--paper);
     color: var(--note-ink);
@@ -206,26 +207,25 @@
   .note.pending {
     opacity: 0.75;
   }
+  /* Oculta: una tira corta con el color de su sección, para no llenar el tablero de cajas grises. */
   .note.hidden {
     flex-direction: row;
-    text-align: center;
-    font-size: 14px;
+    min-height: 34px;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
     border: 1px dashed var(--border);
-    background-color: var(--hidden-bg);
+    background-color: color-mix(in srgb, var(--paper) 50%, var(--hidden-bg));
     background-image: repeating-linear-gradient(45deg, transparent 0 8px, rgb(24 34 45 / 0.05) 8px 16px);
     color: var(--ink-soft);
     box-shadow: none;
   }
   .text {
     flex: 1;
-    margin: 0 0 6px;
+    margin: 0 0 4px;
     font-size: 15px;
     line-height: 1.3;
-    text-align: center;
+    text-align: start;
     overflow-wrap: break-word;
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -292,6 +292,12 @@
   .vote:disabled {
     cursor: default;
   }
+  /* Sin votos, el botón no compite con el texto. */
+  .vote.zero {
+    border-color: transparent;
+    background: transparent;
+    color: var(--note-ink-soft);
+  }
   .more {
     order: 2;
     margin-inline-start: auto;
@@ -310,7 +316,12 @@
     }
     .vote,
     .more {
-      height: 28px;
+      height: 24px;
+    }
+    /* Con ratón, el voto a 0 y el menú aparecen al pasar por encima o al enfocar la nota. */
+    .note:not(:hover):not(:focus-within) .vote.zero,
+    .note:not(:hover):not(:focus-within) .more {
+      opacity: 0;
     }
     .vote {
       min-width: 40px;
@@ -328,6 +339,7 @@
     .text {
       font-size: 13.5px;
       hyphens: auto;
+      hyphenate-limit-chars: 10 4 4;
     }
     .vote {
       padding: 0 6px;

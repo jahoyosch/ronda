@@ -11,14 +11,35 @@ export default (p: Plural): Messages => ({
   homeTitle: 'Think together without creating accounts.',
   homeLead: 'Create a board, share the link and write from your phone. Free, private and no sign-up.',
   boardNameLabel: 'Board name',
-  defaultBoardName: (date: string) => `Retro ${date}`,
+  defaultBoardName: (template: string, date: string) =>
+    ({ proscons: `Decision ${date}`, blank: `Brainstorm ${date}` } as Record<string, string>)[template] ?? `Retro ${date}`,
+  templateHelp: {
+    retro: 'What went well, what to improve, ideas and actions.',
+    starfish: 'Start, stop, keep, more of and less of.',
+    ssc: 'What to start, stop and continue doing.',
+    proscons: 'Upsides, downsides and open questions of a decision.',
+    fourL: 'Look back with four questions.',
+    blank: 'One column to collect ideas or answers.'
+  },
+  boardMeta: (when: string, notes: number) => `${when} · ${p(notes, { one: '1 note', other: `${notes} notes` })}`,
+  matches: (n: number) => p(n, { one: '1 note matches.', other: `${n} notes match.` }),
+  present: 'Presentation mode',
+  exitPresent: 'Exit presentation mode',
+  presentHint: 'Full screen with large text and the QR code to join.',
+  scanToJoin: 'Scan to join',
+  shareSystem: 'Send via…',
+  saveFacTitle: 'Save your facilitator link',
+  saveFacHint: 'Only this browser remembers that you facilitate. If you clear its data or switch devices, you will need this link to get control back.',
+  downloadLink: 'Download link',
+  facFileText: (title: string, url: string) => `Ronda: ${title}\n\nFacilitator link (do not share it):\n${url}\n`,
+
   templateLegend: 'Template',
   templates: {
     retro: 'Classic retro',
     starfish: 'Starfish',
     ssc: 'Start, stop, continue',
     proscons: 'Pros and cons',
-    fourL: '4Ls',
+    fourL: '4Ls: liked, learned, lacked, longed for',
     blank: 'Blank'
   },
   columnsLegend: 'Columns',

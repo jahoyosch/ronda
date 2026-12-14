@@ -5,6 +5,7 @@
   import { toasts } from '../lib/toasts.svelte';
   import Sheet from './Sheet.svelte';
   import Icon from './Icon.svelte';
+  import { download, slug } from '../lib/export';
 
   let {
     open = $bindable(false),
@@ -14,7 +15,10 @@
     editKey,
     readKey,
     facilitatorKey,
-    onRotate
+    onRotate,
+    returnFocus,
+    boardTitle,
+    onPresent
   }: {
     open: boolean;
     boardId: string;
@@ -24,7 +28,23 @@
     readKey?: string;
     facilitatorKey?: string;
     onRotate: (which: 'edit' | 'read') => void;
+    returnFocus?: () => HTMLElement | null | undefined;
+    boardTitle: string;
+    onPresent: () => void;
   } = $props();
+  const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
+
+  async function shareNative() {
+    try {
+      await navigator.share({ title: boardTitle, url });
+    } catch {
+      /* cancelado */
+    }
+  }
+
+  function downloadFac() {
+    download(`${slug(boardTitle)}-facilitador.txt`, t.facFileText(boardTitle, facUrl), 'text/plain;charset=utf-8');
+  }
 
   const t = $derived(i18n.t);
   let readOnly = $state(false);
@@ -44,7 +64,7 @@
   }
 </script>
 
-<Sheet bind:open title={t.shareTitle}>
+<Sheet bind:open title={t.shareTitle} {returnFocus}>
   <div class="share">
     {#if fac}
       <label class="switch">
@@ -58,9 +78,14 @@
         <input id="share-url" class="input" readonly value={url} onfocus={(e) => e.currentTarget.select()} />
         <button type="button" class="btn btn-primary" onclick={() => copy(url)}><Icon name="copy" />{t.copyLink}</button>
       </div>
+      {#if canShare}
+        <button type="button" class="btn" onclick={shareNative}><Icon name="share" />{t.shareSystem}</button>
+      {/if}
     </div>
     {#if svg}
       <div class="qr" role="img" aria-label={t.qrAlt}>{@html svg}</div>
+      <button type="button" class="btn" aria-describedby="share-present-hint" onclick={onPresent}>{t.present}</button>
+      <p class="hint" id="share-present-hint">{t.presentHint}</p>
     {/if}
     {#if fac}
       <div class="rotate">
@@ -68,15 +93,19 @@
         <p class="hint">{t.changeLinkHint}</p>
       </div>
       {#if facUrl}
-        <details>
-          <summary>{t.facilitatorLink}</summary>
-          <p class="hint">{t.facilitatorLinkHint}</p>
+        <section class="fac" aria-labelledby="fac-title">
+          <h3 id="fac-title">{t.saveFacTitle}</h3>
+          <p class="hint">{t.saveFacHint}</p>
           <div class="row">
             <label class="visually-hidden" for="fac-url">{t.facilitatorLink}</label>
             <input id="fac-url" class="input" readonly value={facUrl} onfocus={(e) => e.currentTarget.select()} />
-            <button type="button" class="btn" onclick={() => copy(facUrl)}>{t.copyLink}</button>
           </div>
-        </details>
+          <div class="row">
+            <button type="button" class="btn" onclick={() => copy(facUrl)}><Icon name="copy" />{t.copyLink}</button>
+            <button type="button" class="btn" onclick={downloadFac}><Icon name="download" />{t.downloadLink}</button>
+          </div>
+          <p class="hint">{t.facilitatorLinkHint}</p>
+        </section>
       {/if}
     {:else if role === 'edit'}
       <p class="hint">{t.noReadKey}</p>
@@ -127,14 +156,22 @@
     gap: 6px;
     justify-items: start;
   }
-  details summary {
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    cursor: pointer;
-    font-weight: 600;
+  .fac {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-control);
+    background: var(--raised);
   }
-  details .hint {
-    margin-bottom: 8px;
+  .fac h3 {
+    margin: 0;
+    font-size: 16px;
+  }
+  .row {
+    flex-wrap: wrap;
+  }
+  .share > .btn {
+    justify-self: start;
   }
 </style>

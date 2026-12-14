@@ -11,6 +11,8 @@ export interface SavedBoard {
   readKey?: string;
   facilitatorKey?: string;
   lastOpened: number;
+  /** Número de notas la última vez que se abrió. */
+  notes?: number;
 }
 
 export interface Identity {

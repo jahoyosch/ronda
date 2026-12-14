@@ -10,8 +10,17 @@
     title,
     side = false,
     dismissible = true,
+    returnFocus,
     children
-  }: { open: boolean; title: string; side?: boolean; dismissible?: boolean; children: Snippet } = $props();
+  }: {
+    open: boolean;
+    title: string;
+    side?: boolean;
+    dismissible?: boolean;
+    /** Dónde dejar el foco al cerrar si la hoja se abrió sola (sin un botón que la abriera). */
+    returnFocus?: () => HTMLElement | null | undefined;
+    children: Snippet;
+  } = $props();
 
   let dialog: HTMLDialogElement;
   let opener: Element | null = null;
@@ -29,7 +38,12 @@
 
   function onClose() {
     open = false;
-    if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    const target =
+      opener instanceof HTMLElement && opener.isConnected && opener !== document.body ? opener : returnFocus?.();
+    if (target) {
+      if (!target.matches('a, button, input, textarea, select, [tabindex]')) target.tabIndex = -1;
+      setTimeout(() => target.focus(), 0);
+    }
   }
 
   function onCancel(e: Event) {
@@ -85,7 +99,7 @@
     justify-content: center;
   }
   .sheet::backdrop {
-    background: rgb(12 18 24 / 0.45);
+    background: rgb(12 18 24 / 0.6);
   }
   .panel {
     width: 100%;

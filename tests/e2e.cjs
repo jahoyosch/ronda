@@ -69,14 +69,19 @@ async function touchDrag(page, from, to) {
   const editUrl = await share.getByLabel('Enlace de edición').inputValue();
   check(/\/b\/[\w-]{22}#k=[\w-]{22}$/.test(editUrl), 'el enlace de edición lleva una clave de 128 bits en el fragmento');
   check((await share.getByRole('img', { name: /QR/ }).count()) === 1, 'muestra el QR');
+  check((await share.getByRole('heading', { name: 'Guarda tu enlace de facilitador' }).count()) === 1, 'avisa de guardar el enlace de facilitador');
   await share.getByRole('button', { name: 'Cerrar' }).click();
+  await F.waitForTimeout(100);
+  check((await F.evaluate(() => document.activeElement?.textContent?.trim())) === 'Añadir nota', 'al cerrar "Invita a tu equipo" el foco va a "Añadir nota"');
   check((await F.getByRole('dialog', { name: '¿Cómo te verán los demás?' }).count()) === 0 || !(await F.getByRole('dialog', { name: '¿Cómo te verán los demás?' }).isVisible()), 'quien crea el tablero entra directo, sin preguntarle el nombre');
 
   console.log('Unirse desde el móvil');
   await M.goto(editUrl.replace(/^https?:\/\/[^/]+/, BASE));
   await M.getByRole('dialog', { name: '¿Cómo te verán los demás?' }).waitFor();
+  check((await M.locator('form.composer').count()) === 0, 'la hoja de entrada no deja ver el campo de escribir detrás');
   await M.getByLabel('Tu nombre en este tablero').fill('Nuria A.');
   await M.getByRole('button', { name: 'Entrar al tablero' }).click();
+  check((await M.getByRole('combobox', { name: 'Columna' }).evaluate((el) => el.options[el.selectedIndex]?.text)) === 'Qué fue bien', 'el selector de columna del móvil muestra la columna elegida');
   await F.getByText('2 conectados').waitFor();
   check(true, 'presencia: el facilitador ve 2 conectados');
 
@@ -107,6 +112,15 @@ async function touchDrag(page, from, to) {
   await M.locator('form.composer').getByText('Te quedan 2 votos').waitFor();
   check(true, 'el móvil ve "Te quedan 2 votos"');
 
+  console.log('Acciones');
+  await F.locator('section[data-column]', { hasText: 'Acciones' }).getByRole('button', { name: 'Añadir nota' }).click();
+  await F.keyboard.type('Revisar PR en 24 h');
+  await F.getByLabel('Responsable (opcional)').fill('Nuria');
+  await F.keyboard.press('Enter');
+  await F.waitForTimeout(100);
+  check((await F.evaluate(() => document.activeElement?.tagName)) === 'TEXTAREA', 'tras añadir una acción el foco vuelve al texto de la nota');
+  await F.keyboard.press('Escape');
+
   console.log('Filtrar por categoría');
   await F.getByRole('button', { name: /^Qué mejorar/ }).click();
   check((await F.getByRole('button', { name: /^Qué mejorar/ }).getAttribute('aria-pressed')) === 'true', 'el botón de la columna queda pulsado');
@@ -116,6 +130,8 @@ async function touchDrag(page, from, to) {
   check(new URL(F.url()).searchParams.get('col') !== null, 'la URL lleva la columna para compartir la vista');
   await F.getByRole('searchbox').fill('reuniones');
   await F.getByText('1 de 3').first().waitFor();
+  await F.getByRole('status').filter({ hasText: '1 nota coincide.' }).waitFor();
+  check(true, 'el lector de pantalla oye "1 nota coincide."');
   check(true, 'el filtro de texto se combina con la columna y el contador pasa a "1 de 3"');
   await axe(F, 'el tablero filtrado');
   await F.screenshot({ path: `${SHOTS}/3-escritorio-filtrado.png` });
@@ -142,7 +158,7 @@ async function touchDrag(page, from, to) {
   if (process.env.DEBUG_E2E) console.log('activo:', await F.evaluate(() => document.activeElement?.outerHTML.slice(0, 120)));
   await F.keyboard.press('Alt+ArrowRight');
   if (process.env.DEBUG_E2E) { await F.waitForTimeout(500); console.log('columnas:', await F.locator('section[data-column]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))); }
-  await M.getByRole('button', { name: /^Acciones 1/ }).waitFor();
+  await M.getByRole('button', { name: /^Acciones 2/ }).waitFor();
   check(true, 'Alt + flecha mueve la nota con el teclado');
 
   // Táctil: en el móvil, con la vista Todas, arrastrar una nota a Qué fue bien.
@@ -170,6 +186,15 @@ async function touchDrag(page, from, to) {
   await M.getByRole('button', { name: /^Todas/ }).click();
   await M.screenshot({ path: `${SHOTS}/5-movil-todas.png`, fullPage: true });
 
+  console.log('Modo presentación');
+  await F.getByRole('button', { name: 'Facilitar' }).click();
+  await F.getByRole('button', { name: 'Modo presentación' }).click();
+  await F.getByRole('complementary', { name: 'Escanea para participar' }).waitFor();
+  check((await F.locator('.tools').isVisible()) === false, 'el modo presentación deja solo el tablero y el QR');
+  await axe(F, 'el modo presentación');
+  await F.screenshot({ path: `${SHOTS}/7-presentacion.png` });
+  await F.getByRole('button', { name: 'Salir del modo presentación' }).click();
+
   console.log('Bloquear y cambiar enlace');
   await F.getByRole('button', { name: 'Facilitar' }).click();
   await F.getByRole('button', { name: 'Bloquear tablero' }).click();
@@ -186,6 +211,8 @@ async function touchDrag(page, from, to) {
   const en = await browser.newContext({ ...devices['iPhone 13'], locale: 'en-US', bypassCSP: true });
   const E = await en.newPage();
   await E.goto(BASE);
+  await E.screenshot({ path: `${SHOTS}/8-portada-movil.png` });
+  check(await E.getByRole('button', { name: 'Create board' }).evaluate((el) => { const r = el.getBoundingClientRect(); return r.bottom <= innerHeight && r.top >= 0; }), '"Crear tablero" se ve sin desplazarse en el móvil');
   check((await E.getByRole('heading', { level: 1 }).innerText()) === 'Think together without creating accounts.', 'portada en inglés según el navegador');
   await E.locator('label.tpl', { hasText: 'Pros and cons' }).click();
   await E.getByRole('textbox', { name: 'Column 3 name' }).fill('Risks');

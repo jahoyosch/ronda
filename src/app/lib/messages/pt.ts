@@ -12,14 +12,36 @@ export default (p: Plural): Messages => ({
   homeTitle: 'Pense em grupo sem criar contas.',
   homeLead: 'Crie um quadro, compartilhe o link e escrevam pelo celular. Grátis, privado e sem cadastro.',
   boardNameLabel: 'Nome do quadro',
-  defaultBoardName: (date: string) => `Retro de ${date}`,
+  defaultBoardName: (template: string, date: string) =>
+    ({ proscons: `Decisão de ${date}`, blank: `Brainstorming de ${date}` } as Record<string, string>)[template] ??
+    `Retro de ${date}`,
+  templateHelp: {
+    retro: 'O que foi bem, o que melhorar, ideias e ações.',
+    starfish: 'Começar, parar, continuar, mais e menos de algo.',
+    ssc: 'O que começar, parar e continuar fazendo.',
+    proscons: 'Vantagens, desvantagens e dúvidas de uma decisão.',
+    fourL: 'Revise o que viveu com quatro perguntas.',
+    blank: 'Uma coluna para juntar ideias ou respostas.'
+  },
+  boardMeta: (when: string, notes: number) => `${when} · ${p(notes, { one: '1 nota', other: `${notes} notas` })}`,
+  matches: (n: number) => p(n, { one: '1 nota corresponde.', other: `${n} notas correspondem.` }),
+  present: 'Modo apresentação',
+  exitPresent: 'Sair do modo apresentação',
+  presentHint: 'Tela cheia com letra grande e o QR para entrar.',
+  scanToJoin: 'Escaneie para participar',
+  shareSystem: 'Enviar por…',
+  saveFacTitle: 'Guarde seu link de facilitador',
+  saveFacHint: 'Só este navegador lembra que você facilita. Se apagar os dados ou trocar de aparelho, vai precisar deste link para recuperar o controle.',
+  downloadLink: 'Baixar link',
+  facFileText: (title: string, url: string) => `Ronda: ${title}\n\nLink de facilitador (não compartilhe):\n${url}\n`,
+
   templateLegend: 'Modelo',
   templates: {
     retro: 'Retro clássica',
     starfish: 'Estrela-do-mar',
     ssc: 'Começar, parar, continuar',
     proscons: 'Prós e contras',
-    fourL: '4Ls',
+    fourL: '4Ls: gostei, aprendi, faltou, desejei',
     blank: 'Em branco'
   },
   columnsLegend: 'Colunas',

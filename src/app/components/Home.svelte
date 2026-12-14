@@ -54,7 +54,7 @@
 
   // Valor propuesto que sigue al idioma mientras nadie lo cambie.
   $effect(() => {
-    if (!touched) title = t.defaultBoardName(today);
+    if (!touched) title = t.defaultBoardName(template, today);
   });
 
   async function turnstileToken(): Promise<string | undefined> {
@@ -98,7 +98,7 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          title: title.trim() || t.defaultBoardName(today),
+          title: title.trim() || t.defaultBoardName(template, today),
           template,
           lang: i18n.lang,
           columns: columns
@@ -114,7 +114,7 @@
       const b = (await res.json()) as CreateBoardResponse;
       saveBoard({
         id: b.id,
-        title: title.trim() || t.defaultBoardName(today),
+        title: title.trim() || t.defaultBoardName(template, today),
         key: b.facilitatorKey,
         role: 'facilitator',
         editKey: b.editKey,
@@ -133,6 +133,8 @@
       busy = false;
     }
   }
+
+  const fmt = $derived(new Intl.DateTimeFormat(i18n.locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
 
   function remove(id: string) {
     forgetBoard(id);
@@ -204,6 +206,7 @@
                 {/each}
               </span>
               <span class="tpl-name">{t.templates[id]}</span>
+              <span class="tpl-help">{t.templateHelp[id]}</span>
             </label>
           {/each}
         </div>
@@ -248,9 +251,11 @@
       {#if error}
         <p class="error" role="alert">{error}</p>
       {/if}
+      <div class="submit-bar">
       <button type="submit" class="btn btn-primary big" disabled={busy || !columns.some((c) => c.title.trim())}>
         {busy ? t.creating : t.createBoard}
       </button>
+      </div>
     </form>
 
     <section class="mine" aria-labelledby="mine-title">
@@ -260,8 +265,12 @@
         <ul>
           {#each boards as b (b.id)}
             <li>
-              <a href={link(b)} onclick={(e) => { e.preventDefault(); router.go(link(b)); }}>{b.title || b.id}</a>
-              {#if b.role === 'facilitator'}<span class="badge">{t.facilitatorBadge}</span>{/if}
+              <div class="mine-text">
+                <a href={link(b)} onclick={(e) => { e.preventDefault(); router.go(link(b)); }}>{b.title || b.id}</a>
+                <span class="meta">
+                  {t.boardMeta(fmt.format(new Date(b.lastOpened)), b.notes ?? 0)}{#if b.role === 'facilitator'} · {t.facilitatorBadge}{/if}
+                </span>
+              </div>
               <button
                 type="button"
                 class="btn btn-ghost btn-icon"
@@ -420,8 +429,24 @@
     line-height: 1.25;
   }
   .big {
+    width: 100%;
     min-height: 52px;
     font-size: 17px;
+  }
+  /* En el móvil, "Crear tablero" queda siempre a la vista, pegado abajo mientras se ve el formulario. */
+  .submit-bar {
+    position: sticky;
+    bottom: 0;
+    margin: 0 -20px -20px;
+    padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    border-radius: 0 0 var(--r-panel) var(--r-panel);
+  }
+  .tpl-help {
+    font-size: 13px;
+    line-height: 1.3;
+    color: var(--ink-soft);
   }
   .error {
     margin: 0;
@@ -448,19 +473,25 @@
     border: 1px solid var(--line);
     border-radius: var(--r-control);
   }
-  .mine a {
+  .mine-text {
     flex: 1;
     min-width: 0;
-    padding: 10px 0;
+    display: grid;
+    padding: 6px 0;
+  }
+  .mine-text .meta {
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .mine a {
+    display: block;
+    min-width: 0;
+    padding: 2px 0;
     color: var(--ink);
     font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  .badge {
-    font-size: 13px;
-    color: var(--ink-soft);
   }
   .empty {
     color: var(--ink-soft);

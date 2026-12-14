@@ -11,14 +11,36 @@ export default (p: Plural) => ({
   homeTitle: 'Piensa en grupo sin crear cuentas.',
   homeLead: 'Crea un tablero, comparte el enlace y escribid desde el móvil. Gratis, privado y sin registro.',
   boardNameLabel: 'Nombre del tablero',
-  defaultBoardName: (date: string) => `Retro del ${date}`,
+  defaultBoardName: (template: string, date: string) =>
+    ({ proscons: `Decisión del ${date}`, blank: `Lluvia de ideas del ${date}` } as Record<string, string>)[template] ??
+    `Retro del ${date}`,
+  templateHelp: {
+    retro: 'Qué fue bien, qué mejorar, ideas y acciones.',
+    starfish: 'Empezar, dejar, seguir, más y menos de algo.',
+    ssc: 'Qué empezar, qué dejar y qué seguir haciendo.',
+    proscons: 'Ventajas, inconvenientes y dudas de una decisión.',
+    fourL: 'Repasa lo vivido con cuatro preguntas.',
+    blank: 'Una columna para recoger ideas o respuestas.'
+  } as Record<string, string>,
+  boardMeta: (when: string, notes: number) => `${when} · ${p(notes, { one: '1 nota', other: `${notes} notas` })}`,
+  matches: (n: number) => p(n, { one: '1 nota coincide.', other: `${n} notas coinciden.` }),
+  present: 'Modo presentación',
+  exitPresent: 'Salir del modo presentación',
+  presentHint: 'Pantalla completa con letra grande y el QR para entrar.',
+  scanToJoin: 'Escanea para participar',
+  shareSystem: 'Enviar por…',
+  saveFacTitle: 'Guarda tu enlace de facilitador',
+  saveFacHint: 'Solo este navegador recuerda que facilitas tú. Si borras sus datos o cambias de dispositivo, necesitarás este enlace para recuperar el control.',
+  downloadLink: 'Descargar enlace',
+  facFileText: (title: string, url: string) => `Ronda: ${title}\n\nEnlace de facilitador (no lo compartas):\n${url}\n`,
+
   templateLegend: 'Plantilla',
   templates: {
     retro: 'Retro clásica',
     starfish: 'Estrella de mar',
     ssc: 'Empezar, parar, seguir',
     proscons: 'Pros y contras',
-    fourL: '4L',
+    fourL: '4L: gustó, aprendí, faltó, deseé',
     blank: 'En blanco'
   } as Record<string, string>,
   columnsLegend: 'Columnas',

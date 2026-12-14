@@ -17,6 +17,7 @@
   import Toasts from './Toasts.svelte';
   import Icon from './Icon.svelte';
   import Logo from './Logo.svelte';
+  import { qrSvg } from '../lib/qr';
 
   const props: { id: string } = $props();
   // El componente se vuelve a crear al cambiar de tablero ({#key} en App), así que el id es fijo.
@@ -75,7 +76,8 @@
   const statusText = $derived.by(() => {
     if (!board) return '';
     const parts: string[] = [];
-    if (selected) parts.push(t.showingOnly(selected.title, notesOf(selected.id, board).length));
+    if (q) parts.push(t.matches(visibleColumns.reduce((n, c) => n + notesOf(c.id, board).length, 0)));
+    else if (selected) parts.push(t.showingOnly(selected.title, notesOf(selected.id, board).length));
     if (board.notesHidden && hiddenCount > 0) parts.push(fac ? t.hiddenCountFacilitator(hiddenCount) : t.hiddenCount(hiddenCount));
     return parts.join(' ');
   });
@@ -169,7 +171,14 @@
 
   // Guarda el tablero en "Mis tableros" y deja en la barra de direcciones un enlace que se puede compartir.
   function remember(b: BoardView) {
-    const patch: Partial<store.SavedBoard> & { id: string } = { id, title: b.title, key: key!, role: b.role, lastOpened: Date.now() };
+    const patch: Partial<store.SavedBoard> & { id: string } = {
+      id,
+      title: b.title,
+      key: key!,
+      role: b.role,
+      lastOpened: Date.now(),
+      notes: b.notes.length
+    };
     if (b.role === 'facilitator') {
       patch.facilitatorKey = key!;
       if (b.shareKeys) {
@@ -323,6 +332,9 @@
     if (addNote(col, draft, ownerDraft)) {
       draft = '';
       ownerDraft = '';
+      // El foco vuelve al texto de la nota, listo para la siguiente idea (también desde "Responsable").
+      if (mobile) composerInput?.focus();
+      else document.getElementById(`compose-${col}`)?.focus();
     }
   }
 
@@ -340,6 +352,10 @@
 
   // --- Atajos de teclado (se pueden desactivar, WCAG 2.1.4)
   function shortcuts(e: KeyboardEvent) {
+    if (presenting && e.key === 'Escape' && !(e.target as HTMLElement).closest('dialog')) {
+      stopPresenting();
+      return;
+    }
     if (!prefs.shortcuts || !board || e.ctrlKey || e.metaKey || e.altKey) return;
     const el = e.target as HTMLElement;
     if (el.closest('input, textarea, select, [contenteditable], dialog')) return;
@@ -361,6 +377,40 @@
       }
     }
   }
+
+  // --- Modo presentación: pantalla completa, letra grande y QR para entrar.
+  let presenting = $state(false);
+  const presentUrl = $derived.by(() => {
+    if (!board) return '';
+    const k = board.role === 'facilitator' ? board.shareKeys?.edit : key;
+    return k ? `${location.origin}/b/${id}#k=${k}` : '';
+  });
+  async function startPresenting() {
+    presenting = true;
+    panelOpen = false;
+    try {
+      await document.documentElement.requestFullscreen?.();
+    } catch {
+      /* sin pantalla completa: el modo sigue funcionando */
+    }
+    await tick();
+    document.getElementById('exit-present')?.focus();
+  }
+  function stopPresenting() {
+    presenting = false;
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  }
+  onMount(() => {
+    const on = () => {
+      if (!document.fullscreenElement && presenting) presenting = false;
+    };
+    document.addEventListener('fullscreenchange', on);
+    return () => document.removeEventListener('fullscreenchange', on);
+  });
+  $effect(() => {
+    document.body.classList.toggle('presenting', presenting);
+    return () => document.body.classList.remove('presenting');
+  });
 
   // --- Exportar
   function exportBoard(kind: 'md' | 'csv' | 'print', only: string | null) {
@@ -435,9 +485,15 @@
     </a>
     <h1 class="title">{board.title}</h1>
     <div class="spacer"></div>
-    {#if board.timerEndsAt}
-      <Timer endsAt={board.timerEndsAt} skew={conn!.clockSkew} compact={mobile} onAnnounce={say} />
+    {#if presenting}
+      <button type="button" class="btn exit-present" id="exit-present" onclick={stopPresenting}>
+        <Icon name="close" />{t.exitPresent}
+      </button>
     {/if}
+    {#if board.timerEndsAt}
+      <span class="timer-slot"><Timer endsAt={board.timerEndsAt} skew={conn!.clockSkew} compact={mobile} onAnnounce={say} /></span>
+    {/if}
+    {#if conn?.status === 'open' && online}
     <div class="presence desktop-only">
       <div class="avatars" aria-hidden="true">
         {#each board.participants.slice(0, 3) as p, i}
@@ -446,6 +502,7 @@
       </div>
       <span class="soft">{t.online(board.online)}</span>
     </div>
+    {/if}
     {#if board.votesPerPerson > 0 && role !== 'read'}
       <span class="soft desktop-only">{t.votesLeft(votesLeft)}</span>
     {/if}
@@ -460,6 +517,9 @@
       </button>
     {/if}
     <button type="button" class="btn desktop-only" onclick={() => (shareOpen = true)}><Icon name="share" />{t.share}</button>
+    {#if mobile}
+      <button type="button" class="btn btn-icon" aria-label={t.share} onclick={() => (shareOpen = true)}><Icon name="share" /></button>
+    {/if}
     <button
       type="button"
       class="btn"
@@ -613,7 +673,14 @@
       {/each}
     </main>
 
-    {#if mobile && canWrite}
+    {#if presenting && presentUrl}
+      <aside class="present-qr" aria-label={t.scanToJoin}>
+        <div class="qr" role="img" aria-label={t.qrAlt}>{@html qrSvg(presentUrl)}</div>
+        <p>{t.scanToJoin}</p>
+      </aside>
+    {/if}
+
+    {#if mobile && canWrite && !joinOpen && !presenting}
       <form class="composer no-print" onsubmit={submitComposer}>
         <div class="composer-top">
           {#if selected}
@@ -621,7 +688,7 @@
           {:else}
             <label class="col-pick">
               <span class="visually-hidden">{t.composerColumn}</span>
-              <select class="input" bind:value={mobileColumn}>
+              <select class="input" value={composerColumn} onchange={(e) => (mobileColumn = e.currentTarget.value)}>
                 {#each board.columns as c}
                   <option value={c.id}>{c.title}</option>
                 {/each}
@@ -668,6 +735,13 @@
     readKey={board.shareKeys?.read}
     facilitatorKey={fac ? key! : undefined}
     onRotate={(w) => conn?.rotateLink(w)}
+    returnFocus={() =>
+      (board && document.getElementById(`add-${board.columns[0]?.id}`)) || composerInput || document.getElementById('board-main')}
+    boardTitle={board.title}
+    onPresent={() => {
+      shareOpen = false;
+      startPresenting();
+    }}
   />
   <BoardPanel
     bind:open={panelOpen}
@@ -681,6 +755,7 @@
       setTimeout(() => (shareOpen = true), 0);
     }}
     onExport={exportBoard}
+    onPresent={startPresenting}
     onRename={(name) => {
       myName = name;
       store.saveIdentity(id, { pid: ident.pid, name, joined: true });
@@ -708,6 +783,7 @@
           >
         {/if}
         {#if canWrite}
+          {#if board.columns.length > 1}
           <h3 class="label">{t.moveTo}</h3>
           <div class="move">
             {#each board.columns.filter((c) => c.id !== n.columnId) as c}
@@ -723,6 +799,7 @@
               </button>
             {/each}
           </div>
+          {/if}
           {#if !n.hidden && board.columns.some((c) => c.actions && c.id !== n.columnId)}
             <button
               type="button"
@@ -744,7 +821,7 @@
             }}><Icon name="trash" />{t.delete}</button
           >
         {/if}
-        <p class="hint">{t.dragHint}</p>
+        {#if board.columns.length > 1}<p class="hint">{t.dragHint}</p>{/if}
       </div>
     {/if}
   </Sheet>
@@ -1156,6 +1233,65 @@
   }
   .move .btn {
     justify-content: flex-start;
+  }
+
+  /* Modo presentación */
+  :global(body.presenting) .bar > :not(.title):not(.spacer):not(.exit-present):not(.timer-slot) {
+    display: none;
+  }
+  :global(body.presenting) .tools,
+  :global(body.presenting) .notices,
+  :global(body.presenting) .status,
+  :global(body.presenting) .add,
+  :global(body.presenting) .composer-inline {
+    display: none;
+  }
+  :global(body.presenting) .board {
+    padding-inline-end: 260px;
+  }
+  :global(body.presenting) .column {
+    flex-basis: 340px;
+  }
+  :global(body.presenting .note-text) {
+    font-size: 22px;
+  }
+  :global(body.presenting) .title {
+    font-size: 25px;
+  }
+  .present-qr {
+    position: fixed;
+    inset-inline-end: 16px;
+    bottom: 16px;
+    z-index: 30;
+    width: 228px;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-panel);
+    text-align: center;
+  }
+  .present-qr .qr {
+    padding: 6px;
+    background: #fff;
+    border-radius: var(--r-control);
+  }
+  .present-qr .qr :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .present-qr p {
+    margin: 8px 0 0;
+    font-weight: 600;
+  }
+  @media (max-width: 639px) {
+    :global(body.presenting) .board {
+      padding-inline-end: 12px;
+      padding-bottom: 260px;
+    }
+    .present-qr {
+      width: 180px;
+    }
   }
 
   :global(body.dragging) {

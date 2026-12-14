@@ -16,7 +16,8 @@
     onShare,
     onExport,
     onRename,
-    onShortcuts
+    onShortcuts,
+    onPresent
   }: {
     open: boolean;
     board: BoardView;
@@ -28,6 +29,7 @@
     onExport: (kind: 'md' | 'csv' | 'print', only: string | null) => void;
     onRename: (name: string | null) => void;
     onShortcuts: (on: boolean) => void;
+    onPresent: () => void;
   } = $props();
 
   const t = $derived(i18n.t);
@@ -85,6 +87,8 @@
           router.go('/');
         }}><Icon name="plus" />{t.newBoard}</a
       >
+      <button type="button" class="btn wide" aria-describedby="present-hint" onclick={onPresent}>{t.present}</button>
+      <p class="hint" id="present-hint">{t.presentHint}</p>
     </section>
 
     {#if fac}

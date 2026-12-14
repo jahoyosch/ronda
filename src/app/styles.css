@@ -56,6 +56,13 @@
     --on-accent: #0d1a16;
     --danger: #f97066;
     --hidden-bg: #2a343e;
+    /* Papeles algo más apagados de noche: con decenas de notas, los pastel puros deslumbran. */
+    --paper-yellow: #e3cd80;
+    --paper-pink: #e0b1bb;
+    --paper-sky: #a6c8de;
+    --paper-mint: #acd0b5;
+    --paper-peach: #e1bb98;
+    --paper-lavender: #c4b9de;
     color-scheme: dark;
   }
 }

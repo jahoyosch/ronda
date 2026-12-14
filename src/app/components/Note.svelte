@@ -114,6 +114,7 @@
     style:--paper={`var(--paper-${column.color})`}
     style:animation-delay={flip ? `${flipDelay}ms` : undefined}
     data-note-id={note.id}
+    title={note.author ? t.noteBy(note.author) : undefined}
     tabindex="0"
     aria-label={t.noteAria(note.text, note.votes, note.author, column.title)}
     onkeydown={onKey}
@@ -152,7 +153,7 @@
         <p class="owner" aria-hidden="true">{t.ownerPrefix(note.owner)}</p>
       {/if}
       <div class="meta">
-        <span class="author" aria-hidden="true">
+        <span class="author" class:show={note.pending} aria-hidden="true">
           {#if note.pending}{t.pending}{:else}{note.author ?? t.anonymous}{/if}
         </span>
         {#if votesOn || note.votes > 0}
@@ -254,10 +255,13 @@
     align-items: center;
     gap: 2px;
   }
+  /* El autor no se pinta en el tablero (está en el título y en el menú de la nota);
+     el hueco sirve de separador y muestra «Pendiente de enviar» cuando toca. */
   .author {
     order: 1;
     flex: 1;
     min-width: 0;
+    visibility: hidden;
     text-align: center;
     font-size: 12px;
     color: var(--note-ink-soft);
@@ -285,9 +289,11 @@
     background: rgb(255 255 255 / 0.35);
     font-weight: 600;
   }
+  /* Tu voto: relleno de acento, se distingue de un vistazo. */
   .vote.on {
-    border: 2px solid #0b7a63;
-    background: rgb(255 255 255 / 0.75);
+    border: 1px solid #0b7a63;
+    background: #0b7a63;
+    color: #fff;
   }
   .vote:disabled {
     cursor: default;
@@ -332,8 +338,11 @@
     }
   }
   /* En notas estrechas (tres por fila en el móvil) se quita el autor y el texto se ajusta. */
+  .author.show {
+    visibility: visible;
+  }
   @container (max-width: 130px) {
-    .author {
+    .author.show {
       visibility: hidden;
     }
     .text {

@@ -405,6 +405,7 @@
 
   // --- Modo presentación: pantalla completa, letra grande y QR para entrar.
   let presenting = $state(false);
+  let qrSmall = $state(false);
   const presentUrl = $derived.by(() => {
     if (!board) return '';
     const k = board.role === 'facilitator' ? board.shareKeys?.edit : key;
@@ -412,6 +413,7 @@
   });
   async function startPresenting() {
     presenting = true;
+    qrSmall = mobile;
     panelOpen = false;
     try {
       await document.documentElement.requestFullscreen?.();
@@ -511,12 +513,19 @@
     <h1 class="title">{board.title}</h1>
     <div class="spacer"></div>
     {#if presenting}
-      <button type="button" class="btn exit-present" id="exit-present" onclick={stopPresenting}>
-        <Icon name="close" />{t.exitPresent}
+      <button
+        type="button"
+        class="btn exit-present"
+        class:btn-icon={mobile}
+        id="exit-present"
+        aria-label={mobile ? t.exitPresent : undefined}
+        onclick={stopPresenting}
+      >
+        <Icon name="close" />{#if !mobile}{t.exitPresent}{/if}
       </button>
     {/if}
     {#if board.timerEndsAt}
-      <span class="timer-slot"><Timer endsAt={board.timerEndsAt} skew={conn!.clockSkew} compact={mobile} onAnnounce={say} /></span>
+      <span class="timer-slot"><Timer endsAt={board.timerEndsAt} skew={conn!.clockSkew} compact onAnnounce={say} /></span>
     {/if}
     {#if conn?.status === 'open' && online}
     <div class="presence desktop-only">
@@ -592,6 +601,11 @@
           <span class="visually-hidden">{t.filterLabel}</span>
           <Icon name="search" />
           <input type="search" class="input" bind:value={query} placeholder={t.filterPlaceholder} />
+          {#if query}
+            <button type="button" class="clear" aria-label={t.clearFilter} title={t.clearFilter} onclick={() => (query = '')}>
+              <Icon name="close" size={16} />
+            </button>
+          {/if}
         </label>
         <label class="check">
           <input type="checkbox" bind:checked={sortByVotes} />
@@ -614,7 +628,10 @@
         {/if}
       </div>
     {/if}
-    <p class="status no-print" role="status">{statusText}</p>
+    <div class="status-row no-print">
+      <p class="status" role="status">{statusText}</p>
+      {#if q}<button type="button" class="btn btn-ghost small" onclick={() => (query = '')}>{t.clearFilter}</button>{/if}
+    </div>
     <h1 class="print-title">{board.title}</h1>
 
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
@@ -703,12 +720,21 @@
               </form>
             {/if}
             {#if notes.length === 0 && composing !== col.id}
-              <div class="empty">
-                <p>{q ? t.noMatches(col.title, query.trim()) : t.emptyColumn}</p>
-                {#if q}
-                  <button type="button" class="btn" onclick={() => (query = '')}>{t.clearFilter}</button>
-                {/if}
-              </div>
+              {#if q}
+                <p class="no-match">{t.noMatchesShort}</p>
+              {:else if canWrite}
+                <!-- Post-it fantasma: invita a escribir justo donde aparecerá la nota. -->
+                <button
+                  type="button"
+                  class="ghost-note no-print"
+                  style:--paper={`var(--paper-${col.color})`}
+                  onclick={() => addFromHead(col.id)}
+                >
+                  <Icon name="plus" size={16} />{t.writeIdea}
+                </button>
+              {:else}
+                <p class="no-match">{t.emptyColumn}</p>
+              {/if}
             {/if}
           </div>
         </section>
@@ -716,9 +742,12 @@
     </main>
 
     {#if presenting && presentUrl}
-      <aside class="present-qr" aria-label={t.scanToJoin}>
+      <aside class="present-qr no-print" class:small={qrSmall} aria-label={t.scanToJoin}>
         <div class="qr" role="img" aria-label={t.qrAlt}>{@html qrSvg(presentUrl)}</div>
-        <p>{t.scanToJoin}</p>
+        {#if !qrSmall}<p>{t.scanToJoin}</p>{/if}
+        <button type="button" class="qr-toggle" aria-expanded={!qrSmall} onclick={() => (qrSmall = !qrSmall)}>
+          {qrSmall ? t.showQr : t.hideQr}
+        </button>
       </aside>
     {/if}
 
@@ -772,7 +801,12 @@
     {#if menuNote}
       {@const n = board.notes.find((x) => x.id === menuNote!.id) ?? menuNote}
       <div class="menu">
-        {#if !n.hidden}<p class="note-text preview">{n.text}</p>{/if}
+        {#if !n.hidden}
+          <div class="preview" style:--paper={`var(--paper-${board.columns.find((c) => c.id === n.columnId)?.color ?? 'yellow'})`}>
+            <p class="note-text">{n.text}</p>
+            <p class="by">{n.author ? t.noteBy(n.author) : t.anonymous}</p>
+          </div>
+        {/if}
         {#if canWrite && (fac || n.mine) && !n.hidden}
           <button
             type="button"
@@ -791,12 +825,13 @@
               <button
                 type="button"
                 class="btn"
+                aria-label={t.moveToColumn(c.title)}
                 onclick={() => {
                   menuOpen = false;
                   moveTo(n, c.id);
                 }}
               >
-                <span class="dot" style:background={`var(--paper-${c.color})`} aria-hidden="true"></span>{t.moveToColumn(c.title)}
+                <span class="dot" style:background={`var(--paper-${c.color})`} aria-hidden="true"></span>{c.title}
               </button>
             {/each}
           </div>
@@ -857,7 +892,7 @@
     flex-shrink: 0;
   }
   .brand {
-    display: grid;
+    display: none;
     place-items: center;
     width: 44px;
     height: 44px;
@@ -924,6 +959,9 @@
     }
     .bar {
       padding: 8px 24px;
+    }
+    .brand {
+      display: grid;
     }
     .title {
       font-size: 20px;
@@ -1004,7 +1042,26 @@
     inset-inline-start: 12px;
   }
   .search input {
-    padding-inline-start: 36px;
+    padding-inline: 36px;
+  }
+  .search input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .search .clear {
+    position: absolute;
+    inset-inline-end: 4px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: var(--r-control);
+    background: transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .search .clear :global(svg) {
+    position: static;
   }
   .check {
     display: flex;
@@ -1072,17 +1129,27 @@
   .notice.warn {
     border-color: var(--danger);
   }
+  .status-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 12px;
+    padding: 8px 12px 0;
+  }
+  .status-row:has(.status:empty):not(:has(button)) {
+    padding-top: 0;
+  }
   .status {
     margin: 0;
-    padding: 8px 12px 0;
     color: var(--ink-soft);
   }
-  .status:empty {
-    padding-top: 0;
+  .btn.small {
+    min-height: 32px;
+    padding: 0 8px;
   }
   @media (min-width: 640px) {
     .notices,
-    .status {
+    .status-row {
       padding-inline: 24px;
     }
   }
@@ -1193,26 +1260,43 @@
     padding: 2px;
     border-radius: var(--r-control);
   }
+  /* En el móvil, dos notas por fila: el texto se lee sin partir palabras. */
   .board.mobile .notes {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 104px), 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
   :global(.notes.drop-over) {
     outline: 2px dashed var(--accent);
     outline-offset: 4px;
   }
-  .empty {
+  .no-match {
     grid-column: 1 / -1;
-    display: grid;
-    gap: 8px;
-    justify-items: start;
-    padding: 12px;
-    border-radius: var(--r-control);
-    background: var(--canvas);
-    color: var(--ink-soft);
-  }
-  .empty p {
     margin: 0;
+    padding: 4px 4px 0;
+    color: var(--ink-soft);
+    font-size: 14px;
+  }
+  .ghost-note {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 64px;
+    border: 1.5px dashed rgb(24 34 45 / 0.35);
+    border-radius: var(--r-note);
+    background: color-mix(in srgb, var(--paper) 45%, var(--surface));
+    color: var(--note-ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ghost-note:hover {
+    background: var(--paper);
+  }
+  @media (prefers-color-scheme: dark) {
+    .ghost-note {
+      background: color-mix(in srgb, var(--paper) 80%, var(--surface));
+    }
   }
   /* Nota nueva: un post-it en blanco del color de la sección, donde se escribe directamente. */
   .draft {
@@ -1309,13 +1393,21 @@
     gap: 10px;
   }
   .menu .preview {
-    margin: 0;
-    padding: 12px;
+    padding: 10px 12px;
     border-radius: var(--r-note);
-    background: var(--raised);
-    border: 1px solid var(--line);
-    max-height: 120px;
+    background: var(--paper);
+    color: var(--note-ink);
+    box-shadow: var(--note-shadow);
+    max-height: 140px;
     overflow: auto;
+  }
+  .menu .preview p {
+    margin: 0;
+  }
+  .menu .preview .by {
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--note-ink-soft);
   }
   .menu h3 {
     margin: 8px 0 0;
@@ -1341,7 +1433,17 @@
     display: none;
   }
   :global(body.presenting) .board {
-    padding-inline-end: 260px;
+    padding-inline-end: 212px;
+  }
+  :global(body.presenting) .board:has(~ .present-qr.small) {
+    padding-inline-end: 24px;
+  }
+  :global(body.presenting .note .more),
+  :global(body.presenting .note .vote.zero) {
+    display: none;
+  }
+  :global(body.presenting .note .vote) {
+    pointer-events: none;
   }
   :global(body.presenting) .notes {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
@@ -1358,12 +1460,30 @@
     inset-inline-end: 16px;
     bottom: 16px;
     z-index: 30;
-    width: 228px;
-    padding: 12px;
+    width: 180px;
+    padding: 10px;
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--r-panel);
     text-align: center;
+  }
+  .present-qr.small {
+    width: 96px;
+    padding: 6px;
+  }
+  .qr-toggle {
+    margin-top: 6px;
+    min-height: 32px;
+    width: 100%;
+    border: 0;
+    border-radius: var(--r-control);
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .qr-toggle:hover {
+    background: var(--canvas);
   }
   .present-qr .qr {
     padding: 6px;
@@ -1380,12 +1500,13 @@
     font-weight: 600;
   }
   @media (max-width: 639px) {
-    :global(body.presenting) .board {
+    :global(body.presenting) .board,
+    :global(body.presenting) .board:has(~ .present-qr.small) {
       padding-inline-end: 12px;
-      padding-bottom: 260px;
+      padding-bottom: 240px;
     }
     .present-qr {
-      width: 180px;
+      width: 160px;
     }
   }
 

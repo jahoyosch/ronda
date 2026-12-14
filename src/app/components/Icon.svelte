@@ -3,6 +3,7 @@
   let { name, size = 16 }: { name: string; size?: number } = $props();
   const paths: Record<string, string> = {
     plus: 'M8 2v12M2 8h12',
+    check: 'M2.5 8.5l3.5 3.5 7.5-8',
     vote: 'M8 13V3M3.5 7.5 8 3l4.5 4.5',
     more: '',
     timer: 'M8 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8 6v3l2 1.5M6 1.5h4',

@@ -144,6 +144,13 @@
   function link(b: (typeof boards)[number]) {
     return `/b/${b.id}#k=${b.role === 'facilitator' ? (b.editKey ?? b.key) : b.key}`;
   }
+  // Anchura de las líneas de cada post-it de la miniatura (decorativa).
+  const MINI = [
+    { color: 'mint', notes: [90, 70, 85] },
+    { color: 'pink', notes: [80, 95] },
+    { color: 'sky', notes: [75, 90, 65, 85] },
+    { color: 'yellow', notes: [85, 70] }
+  ];
 </script>
 
 <div class="page">
@@ -167,10 +174,21 @@
       <h1 id="hero-title">{t.homeTitle}</h1>
       <p class="lead">{t.homeLead}</p>
       <ul class="promises">
-        <li>{t.promise1}</li>
-        <li>{t.promise2}</li>
-        <li>{t.promise3}</li>
+        <li><Icon name="check" />{t.promise1}</li>
+        <li><Icon name="check" />{t.promise2}</li>
+        <li><Icon name="check" />{t.promise3}</li>
       </ul>
+      <!-- Miniatura de un tablero: enseña el producto en vez de dejar la mitad de la portada vacía. -->
+      <div class="mini" aria-hidden="true">
+        {#each MINI as col}
+          <div class="mini-col">
+            <span class="mini-head" style:background={`var(--paper-${col.color})`}></span>
+            {#each col.notes as w}
+              <span class="mini-note" style:background={`var(--paper-${col.color})`}><i style:width={`${w}%`}></i><i style:width={`${w - 25}%`}></i></span>
+            {/each}
+          </div>
+        {/each}
+      </div>
     </section>
 
     <form class="create" onsubmit={create} novalidate>
@@ -343,11 +361,54 @@
     list-style: none;
   }
   .promises li {
-    padding: 4px 10px;
-    border: 1px solid var(--line);
-    border-radius: var(--r-control);
-    background: var(--surface);
-    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    color: var(--ink-soft);
+  }
+  .promises li :global(svg) {
+    color: var(--accent);
+  }
+  .mini {
+    display: none;
+  }
+  @media (min-width: 900px) {
+    .mini {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      align-items: start;
+      margin-top: 40px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--r-panel);
+      background: var(--surface);
+      box-shadow: 0 8px 24px -12px rgb(24 34 45 / 0.25);
+    }
+    .mini-col {
+      display: grid;
+      gap: 8px;
+    }
+    .mini-head {
+      height: 18px;
+      border-radius: 6px;
+    }
+    .mini-note {
+      display: grid;
+      gap: 6px;
+      align-content: start;
+      min-height: 64px;
+      padding: 10px 8px;
+      border-radius: 3px;
+      box-shadow: var(--note-shadow);
+    }
+    .mini-note i {
+      display: block;
+      height: 5px;
+      border-radius: 3px;
+      background: rgb(24 34 45 / 0.28);
+    }
   }
   .create {
     display: grid;
@@ -367,7 +428,7 @@
   }
   .templates {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     gap: 8px;
   }
   .cols {

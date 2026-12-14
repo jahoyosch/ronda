@@ -22,6 +22,13 @@ Esta es la **fase 1 (MVP)** del [plan de producto](https://claude.ai/artifact/9o
 - **Accesibilidad** WCAG 2.2 AA: teclado completo, foco visible, anuncios educados para lector de pantalla, objetivos táctiles de 44 px, `prefers-reduced-motion`, propiedades CSS lógicas para RTL.
 - **Privacidad**: sin cookies, sin rastreadores, sin fuentes ni scripts de terceros (Turnstile solo si se configura), CSP estricta, `noindex` en tableros, no se guardan IP. Los tableros sin actividad en 6 meses se borran.
 
+## Portada y páginas legales
+
+- La portada mantiene el formulario de creación arriba (la herramienta primero) y añade debajo: cómo funciona, para qué sirve, privacidad con afirmaciones comprobables, preguntas frecuentes y un pie con Términos, Privacidad y Contacto.
+- Junto a "Crear tablero" se avisa de que crear un tablero supone aceptar los Términos y la Política de privacidad.
+- `/terminos` y `/privacidad` (también `/terms`, `/privacy`, `/termos`, `/privacidade`) están en `src/app/lib/legal/` en español (referencia), inglés y portugués.
+- **Antes de publicar**: rellena `src/app/lib/legal/config.ts` (responsable, país y correo de contacto) y pon `ready: true`. Mientras tanto las páginas muestran un aviso de borrador. Conviene que un abogado revise los textos antes del lanzamiento.
+
 ## Arquitectura
 
 ```

@@ -22,6 +22,12 @@ export default (p: Plural): Messages => ({
     fourL: '4Ls',
     blank: 'Em branco'
   },
+  columnsLegend: 'Colunas',
+  columnsHint: 'Mude o nome, adicione ou tire as que quiser. Você pode editá-las depois.',
+  removeColumn: (title: string) => `Tirar a coluna ${title || 'sem nome'}`,
+  columnPlaceholder: 'Nome da coluna',
+  actionsColumnHint: 'Coluna de ações (com responsável)',
+  newBoard: 'Criar outro quadro',
   createBoard: 'Criar quadro',
   creating: 'Criando quadro…',
   createError: 'Não foi possível criar o quadro. Verifique a conexão e tente de novo.',

@@ -21,6 +21,12 @@ export default (p: Plural) => ({
     fourL: '4L',
     blank: 'En blanco'
   } as Record<string, string>,
+  columnsLegend: 'Columnas',
+  columnsHint: 'Cámbiales el nombre, añade o quita las que quieras. Podrás editarlas después.',
+  removeColumn: (title: string) => `Quitar la columna ${title || 'sin nombre'}`,
+  columnPlaceholder: 'Nombre de la columna',
+  actionsColumnHint: 'Columna de acciones (con responsable)',
+  newBoard: 'Crear otro tablero',
   createBoard: 'Crear tablero',
   creating: 'Creando tablero…',
   createError: 'No se pudo crear el tablero. Revisa la conexión y prueba otra vez.',

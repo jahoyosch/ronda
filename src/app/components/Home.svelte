@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { TEMPLATE_IDS, type CreateBoardResponse, type TemplateId } from '../../shared/protocol';
+  import { LIMITS, PAPER_COLORS, TEMPLATE_IDS, randomId, type CreateBoardResponse, type NewColumn, type PaperColor, type TemplateId } from '../../shared/protocol';
   import { TEMPLATES } from '../../shared/templates';
   import { i18n, LANG_OPTIONS } from '../lib/i18n.svelte';
   import { router } from '../lib/router.svelte';
-  import { forgetBoard, saveBoard, savedBoards } from '../lib/store';
+  import { forgetBoard, lastName, saveBoard, savedBoards, saveIdentity } from '../lib/store';
   import Logo from './Logo.svelte';
   import Icon from './Icon.svelte';
   import Toasts from './Toasts.svelte';
@@ -14,6 +14,39 @@
   let title = $state('');
   let touched = $state(false);
   let template = $state<TemplateId>('retro');
+  type Col = NewColumn & { key: string };
+  const fromTemplate = (id: TemplateId): Col[] =>
+    TEMPLATES[id].map((c) => ({ key: randomId(6), title: c.title[i18n.lang], color: c.color, actions: !!c.actions }));
+  let columns = $state<Col[]>(fromTemplate('retro'));
+  let columnsTouched = false;
+  let colInputs: HTMLInputElement[] = $state([]);
+
+  // Elegir plantilla rellena las columnas, que se ven y se editan aquí mismo.
+  function pickTemplate(id: TemplateId) {
+    template = id;
+    columns = fromTemplate(id);
+    columnsTouched = false;
+  }
+  // Si nadie las ha tocado, siguen al idioma.
+  $effect(() => {
+    void i18n.lang;
+    if (!columnsTouched) columns = fromTemplate(template);
+  });
+
+  async function addColumn() {
+    const used = new Set(columns.map((c) => c.color));
+    const color = (PAPER_COLORS.find((c) => !used.has(c)) ?? 'yellow') as PaperColor;
+    columns = [...columns, { key: randomId(6), title: '', color }];
+    columnsTouched = true;
+    await Promise.resolve();
+    colInputs[columns.length - 1]?.focus();
+  }
+
+  function removeColumn(i: number) {
+    columns = columns.filter((_, j) => j !== i);
+    columnsTouched = true;
+    colInputs[Math.max(0, i - 1)]?.focus();
+  }
   let busy = $state(false);
   let error = $state('');
   let boards = $state(savedBoards());
@@ -64,7 +97,15 @@
       const res = await fetch('/api/boards', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: title.trim() || t.defaultBoardName(today), template, lang: i18n.lang, turnstileToken: token })
+        body: JSON.stringify({
+          title: title.trim() || t.defaultBoardName(today),
+          template,
+          lang: i18n.lang,
+          columns: columns
+            .map((c) => ({ title: c.title.trim(), color: c.color, actions: c.actions }))
+            .filter((c) => c.title),
+          turnstileToken: token
+        })
       });
       if (!res.ok) {
         error = res.status === 403 ? t.createErrorBot : t.createError;
@@ -73,7 +114,7 @@
       const b = (await res.json()) as CreateBoardResponse;
       saveBoard({
         id: b.id,
-        title: title.trim(),
+        title: title.trim() || t.defaultBoardName(today),
         key: b.facilitatorKey,
         role: 'facilitator',
         editKey: b.editKey,
@@ -81,6 +122,10 @@
         facilitatorKey: b.facilitatorKey,
         lastOpened: Date.now()
       });
+      // Quien crea el tablero entra directo, sin la pregunta del nombre (se cambia luego en el menú).
+      const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
+      const name = lastName() ?? (i18n.lang === 'en' ? `${pick(t.colors)} ${pick(t.animals)}` : `${pick(t.animals)} ${pick(t.colors)}`);
+      saveIdentity(b.id, { pid: randomId(), name, joined: true });
       router.go(`/b/${b.id}?invite=1#k=${b.editKey}`);
     } catch {
       error = t.createError;
@@ -135,6 +180,7 @@
           maxlength="120"
           bind:value={title}
           oninput={() => (touched = true)}
+          onfocus={(e) => !touched && e.currentTarget.select()}
           autocomplete="off"
         />
       </div>
@@ -144,24 +190,65 @@
         <div class="templates">
           {#each TEMPLATE_IDS as id}
             <label class="tpl" class:on={template === id}>
-              <input type="radio" name="template" value={id} bind:group={template} class="visually-hidden" />
+              <input
+                type="radio"
+                name="template"
+                value={id}
+                checked={template === id}
+                onchange={() => pickTemplate(id)}
+                class="visually-hidden"
+              />
               <span class="preview" aria-hidden="true">
                 {#each TEMPLATES[id] as c}
                   <span style:background={`var(--paper-${c.color})`}></span>
                 {/each}
               </span>
               <span class="tpl-name">{t.templates[id]}</span>
-              <span class="tpl-cols">{TEMPLATES[id].map((c) => c.title[i18n.lang]).join(' · ')}</span>
             </label>
           {/each}
         </div>
+      </fieldset>
+
+      <fieldset>
+        <legend class="label">{t.columnsLegend}</legend>
+        <p class="hint" id="cols-hint">{t.columnsHint}</p>
+        <ol class="cols">
+          {#each columns as c, i (c.key)}
+            <li>
+              <span class="swatch" style:background={`var(--paper-${c.color})`} aria-hidden="true"></span>
+              <label class="visually-hidden" for={`new-col-${c.key}`}>{t.columnName(i + 1)}</label>
+              <input
+                id={`new-col-${c.key}`}
+                class="input"
+                maxlength={LIMITS.columnTitle}
+                placeholder={t.columnPlaceholder}
+                aria-describedby={c.actions ? `act-${c.key}` : undefined}
+                bind:value={c.title}
+                bind:this={colInputs[i]}
+                oninput={() => (columnsTouched = true)}
+                autocomplete="off"
+              />
+              <button
+                type="button"
+                class="btn btn-ghost btn-icon"
+                aria-label={t.removeColumn(c.title)}
+                disabled={columns.length <= 1}
+                onclick={() => removeColumn(i)}><Icon name="close" /></button
+              >
+              {#if c.actions}<span class="act hint" id={`act-${c.key}`}>{t.actionsColumnHint}</span>{/if}
+            </li>
+          {/each}
+        </ol>
+        <button type="button" class="btn add-col" onclick={addColumn} disabled={columns.length >= LIMITS.maxColumns}>
+          <Icon name="plus" />{t.addColumn}
+        </button>
       </fieldset>
 
       <div bind:this={turnstileBox}></div>
       {#if error}
         <p class="error" role="alert">{error}</p>
       {/if}
-      <button type="submit" class="btn btn-primary big" disabled={busy}>
+      <button type="submit" class="btn btn-primary big" disabled={busy || !columns.some((c) => c.title.trim())}>
         {busy ? t.creating : t.createBoard}
       </button>
     </form>
@@ -239,7 +326,7 @@
     font-size: 17px;
   }
   .promises {
-    display: flex;
+    display: none;
     flex-wrap: wrap;
     gap: 8px;
     padding: 0;
@@ -271,13 +358,40 @@
   }
   .templates {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
     gap: 8px;
+  }
+  .cols {
+    list-style: none;
+    margin: 8px 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .cols li {
+    display: grid;
+    grid-template-columns: 12px minmax(0, 1fr) 44px;
+    gap: 4px 8px;
+    align-items: center;
+  }
+  .cols .act {
+    grid-column: 2 / -1;
+    font-size: 13px;
+  }
+  .swatch {
+    width: 12px;
+    height: 44px;
+    border-radius: var(--r-note);
+    border: 1px solid var(--border);
+  }
+  .add-col {
+    margin-top: 4px;
   }
   .tpl {
     display: grid;
     gap: 6px;
-    padding: 10px;
+    align-content: start;
+    padding: 8px;
     border: 1px solid var(--line);
     border-radius: var(--r-control);
     background: var(--raised);
@@ -285,7 +399,7 @@
   }
   .tpl.on {
     border: 2px solid var(--accent);
-    padding: 9px;
+    padding: 7px;
   }
   .tpl:has(input:focus-visible) {
     outline: 2px solid var(--accent);
@@ -294,7 +408,7 @@
   .preview {
     display: flex;
     gap: 3px;
-    height: 36px;
+    height: 24px;
   }
   .preview span {
     flex: 1;
@@ -302,10 +416,8 @@
   }
   .tpl-name {
     font-weight: 600;
-  }
-  .tpl-cols {
-    font-size: 13px;
-    color: var(--ink-soft);
+    font-size: 14px;
+    line-height: 1.25;
   }
   .big {
     min-height: 52px;
@@ -357,6 +469,11 @@
     margin-top: 32px;
     color: var(--ink-soft);
     font-size: 14px;
+  }
+  @media (min-width: 640px) {
+    .promises {
+      display: flex;
+    }
   }
   @media (min-width: 900px) {
     main {

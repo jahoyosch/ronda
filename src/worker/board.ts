@@ -7,6 +7,7 @@ import {
   type ClientOp,
   type ColumnView,
   type ErrorCode,
+  type NewColumn,
   type PaperColor,
   type Role,
   type TemplateId
@@ -64,24 +65,23 @@ export function createBoard(opts: {
   title: string;
   template: TemplateId;
   lang: Lang;
+  columns?: NewColumn[];
   now: number;
   keyHashes: BoardState['keyHashes'];
   shareKeys: BoardState['shareKeys'];
   newId: () => string;
 }): BoardState {
-  const cols = TEMPLATES[opts.template] ?? TEMPLATES.blank;
+  const custom = validColumns(opts.columns);
+  const cols = custom
+    ? custom.map((c) => ({ title: c.title, color: c.color, actions: !!c.actions }))
+    : (TEMPLATES[opts.template] ?? TEMPLATES.blank).map((c) => ({ title: c.title[opts.lang], color: c.color, actions: !!c.actions }));
   return {
     id: opts.id,
     title: clean(opts.title, LIMITS.boardTitle) || 'Ronda',
     createdAt: opts.now,
     lastActivity: opts.now,
     version: 1,
-    columns: cols.map((c) => ({
-      id: opts.newId(),
-      title: c.title[opts.lang],
-      color: c.color,
-      actions: !!c.actions
-    })),
+    columns: cols.map((c) => ({ id: opts.newId(), ...c })),
     notes: [],
     votes: {},
     notesHidden: false,
@@ -92,6 +92,18 @@ export function createBoard(opts: {
     keyHashes: opts.keyHashes,
     shareKeys: opts.shareKeys
   };
+}
+
+/** Columnas elegidas al crear: de 1 a 8, con nombre y un color de papel válido. */
+export function validColumns(input: unknown): NewColumn[] | null {
+  if (!Array.isArray(input) || input.length < 1 || input.length > LIMITS.maxColumns) return null;
+  const out: NewColumn[] = [];
+  for (const c of input) {
+    const title = clean(c?.title, LIMITS.columnTitle);
+    if (!title || !PAPER_COLORS.includes(c?.color)) return null;
+    out.push({ title, color: c.color, actions: c.actions === true });
+  }
+  return out;
 }
 
 /** Quita caracteres de control y recorta. Las notas son solo texto plano. */

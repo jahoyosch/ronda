@@ -21,6 +21,12 @@ export default (p: Plural): Messages => ({
     fourL: '4Ls',
     blank: 'Blank'
   },
+  columnsLegend: 'Columns',
+  columnsHint: 'Rename, add or remove any you like. You can edit them later.',
+  removeColumn: (title: string) => `Remove column ${title || 'without a name'}`,
+  columnPlaceholder: 'Column name',
+  actionsColumnHint: 'Actions column (with owner)',
+  newBoard: 'Create another board',
   createBoard: 'Create board',
   creating: 'Creating board…',
   createError: 'The board could not be created. Check your connection and try again.',

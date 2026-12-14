@@ -2,6 +2,7 @@
   import { LIMITS, PAPER_COLORS, randomId, type BoardView, type ClientOp, type PaperColor } from '../../shared/protocol';
   import { i18n, LANG_OPTIONS } from '../lib/i18n.svelte';
   import { toasts } from '../lib/toasts.svelte';
+  import { router } from '../lib/router.svelte';
   import Sheet from './Sheet.svelte';
   import Icon from './Icon.svelte';
 
@@ -75,6 +76,15 @@
   <div class="panel">
     <section>
       <button type="button" class="btn wide" onclick={onShare}><Icon name="share" />{t.share}</button>
+      <a
+        class="btn wide"
+        href="/"
+        onclick={(e) => {
+          e.preventDefault();
+          open = false;
+          router.go('/');
+        }}><Icon name="plus" />{t.newBoard}</a
+      >
     </section>
 
     {#if fac}

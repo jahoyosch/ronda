@@ -119,10 +119,18 @@ export type ServerMessage =
   | { type: 'link'; opId: string; which: 'edit' | 'read'; key: string }
   | { type: 'pong' };
 
+export interface NewColumn {
+  title: string;
+  color: PaperColor;
+  actions?: boolean;
+}
+
 export interface CreateBoardRequest {
   title: string;
   template: TemplateId;
   lang: string;
+  /** Columnas tal como quedaron en el formulario; si faltan, se usan las de la plantilla. */
+  columns?: NewColumn[];
   turnstileToken?: string;
 }
 

@@ -7,6 +7,7 @@ import {
   type ClientMessage,
   type Role,
   type ServerMessage,
+  type NewColumn,
   type TemplateId
 } from '../shared/protocol';
 import { pickLang } from '../shared/templates';
@@ -62,6 +63,7 @@ export class BoardRoom extends DurableObject<Env> {
     title: string;
     template: TemplateId;
     lang: string;
+    columns?: NewColumn[];
   }): Promise<{ editKey: string; readKey: string; facilitatorKey: string }> {
     if (this.board) throw new Error('exists');
     const editKey = randomId();
@@ -72,6 +74,7 @@ export class BoardRoom extends DurableObject<Env> {
       title: input.title,
       template: input.template,
       lang: pickLang(input.lang),
+      columns: input.columns,
       now: Date.now(),
       keyHashes: {
         edit: await sha256(editKey),
@@ -149,8 +152,9 @@ export class BoardRoom extends DurableObject<Env> {
       const r = applyOp(board, msg.op, actor, now);
       if (!r.ok) return this.send(ws, { type: 'error', opId: msg.opId, code: r.code });
       await this.save();
-      this.send(ws, { type: 'ack', opId: msg.opId });
+      // Primero el estado nuevo y luego la confirmación: así el cliente nunca vuelve a ver el estado anterior.
       this.broadcast();
+      this.send(ws, { type: 'ack', opId: msg.opId });
       if (board.deletedAt !== null) this.closeAll((x) => x.role !== 'facilitator', 4010, 'board_deleted');
       return;
     }

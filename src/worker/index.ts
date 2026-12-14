@@ -74,7 +74,8 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
       id,
       title: String(body.title ?? '').slice(0, LIMITS.boardTitle),
       template: body.template,
-      lang: String(body.lang ?? 'en')
+      lang: String(body.lang ?? 'en'),
+      columns: Array.isArray(body.columns) ? body.columns.slice(0, LIMITS.maxColumns) : undefined
     });
     return json({ id, ...keys }, 201);
   }

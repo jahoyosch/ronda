@@ -60,6 +60,7 @@ async function touchDrag(page, from, to) {
   await F.goto(BASE);
   await axe(F, 'la portada');
   await F.screenshot({ path: `${SHOTS}/1-portada.png` });
+  check((await F.getByRole('textbox', { name: /^Nombre de la columna/ }).count()) === 4, 'las columnas de la plantilla se ven y se editan antes de crear');
   await F.getByLabel('Nombre del tablero').fill('Retro del sprint 42');
   await F.getByRole('button', { name: 'Crear tablero' }).click();
   const share = F.getByRole('dialog', { name: 'Invita a tu equipo' });
@@ -69,9 +70,7 @@ async function touchDrag(page, from, to) {
   check(/\/b\/[\w-]{22}#k=[\w-]{22}$/.test(editUrl), 'el enlace de edición lleva una clave de 128 bits en el fragmento');
   check((await share.getByRole('img', { name: /QR/ }).count()) === 1, 'muestra el QR');
   await share.getByRole('button', { name: 'Cerrar' }).click();
-  await F.getByRole('dialog', { name: '¿Cómo te verán los demás?' }).waitFor();
-  await F.getByLabel('Tu nombre en este tablero').fill('Lucía M.');
-  await F.getByRole('button', { name: 'Entrar al tablero' }).click();
+  check((await F.getByRole('dialog', { name: '¿Cómo te verán los demás?' }).count()) === 0 || !(await F.getByRole('dialog', { name: '¿Cómo te verán los demás?' }).isVisible()), 'quien crea el tablero entra directo, sin preguntarle el nombre');
 
   console.log('Unirse desde el móvil');
   await M.goto(editUrl.replace(/^https?:\/\/[^/]+/, BASE));
@@ -140,7 +139,9 @@ async function touchDrag(page, from, to) {
 
   // Teclado: Alt + flecha derecha la lleva a Acciones.
   await F.locator('[data-note-id]', { hasText: 'Demasiadas reuniones' }).focus();
+  if (process.env.DEBUG_E2E) console.log('activo:', await F.evaluate(() => document.activeElement?.outerHTML.slice(0, 120)));
   await F.keyboard.press('Alt+ArrowRight');
+  if (process.env.DEBUG_E2E) { await F.waitForTimeout(500); console.log('columnas:', await F.locator('section[data-column]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))); }
   await M.getByRole('button', { name: /^Acciones 1/ }).waitFor();
   check(true, 'Alt + flecha mueve la nota con el teclado');
 
@@ -182,10 +183,20 @@ async function touchDrag(page, from, to) {
   check(true, 'cambiar el enlace expulsa a quien usaba el antiguo');
 
   console.log('Idiomas');
-  const en = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } });
+  const en = await browser.newContext({ ...devices['iPhone 13'], locale: 'en-US', bypassCSP: true });
   const E = await en.newPage();
   await E.goto(BASE);
   check((await E.getByRole('heading', { level: 1 }).innerText()) === 'Think together without creating accounts.', 'portada en inglés según el navegador');
+  await E.locator('label.tpl', { hasText: 'Pros and cons' }).click();
+  await E.getByRole('textbox', { name: 'Column 3 name' }).fill('Risks');
+  await E.getByRole('button', { name: 'Add column' }).click();
+  await E.keyboard.type('Decision');
+  await axe(E, 'el formulario de creación en el móvil');
+  await E.screenshot({ path: `${SHOTS}/6-crear-movil.png`, fullPage: true });
+  await E.getByRole('button', { name: 'Create board' }).click();
+  await E.getByRole('dialog', { name: 'Invite your team' }).getByRole('button', { name: 'Close' }).click();
+  const chips = await E.getByRole('group', { name: 'View columns' }).getByRole('button').allInnerTexts();
+  check(chips.map((c) => c.replace(/\s*\d+$/, '').trim()).join('|') === 'All|Pros|Cons|Risks|Decision', 'el tablero se crea con las columnas editadas en el formulario');
 
   await browser.close();
   console.log(failures ? `\n${failures} comprobaciones fallaron` : '\nTodo correcto');

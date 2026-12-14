@@ -29,6 +29,14 @@ describe('tablero', () => {
     expect(b.columns[3].actions).toBe(true);
   });
 
+  it('acepta las columnas editadas al crear y descarta las inválidas', () => {
+    const base = { id: 'board0000002', title: 'X', template: 'retro' as const, lang: 'es' as const, now: 0, keyHashes: { edit: 'e', read: 'r', facilitator: 'f' }, shareKeys: { edit: 'ek', read: 'rk' }, newId };
+    const b = createBoard({ ...base, columns: [{ title: ' Bien ', color: 'mint' }, { title: 'Tareas', color: 'yellow', actions: true }] });
+    expect(b.columns.map((c) => [c.title, c.actions])).toEqual([['Bien', false], ['Tareas', true]]);
+    const bad = createBoard({ ...base, columns: [{ title: '', color: 'mint' }] });
+    expect(bad.columns).toHaveLength(4);
+  });
+
   it('solo el facilitador recibe los enlaces para compartir', () => {
     const b = board();
     expect(viewFor(b, fac, extra).shareKeys).toEqual({ edit: 'ek', read: 'rk' });

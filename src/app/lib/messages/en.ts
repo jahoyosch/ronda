@@ -96,7 +96,7 @@ export default (p: Plural): Messages => ({
     { q: 'Do I need an account?', a: 'No. Neither you nor the participants. Whoever creates the board becomes its facilitator in that browser; keep the facilitator link to recover it on another device.' },
     { q: 'Who can see my board?', a: 'Only people with the link. You can share an edit link or a read-only link. Boards never show up in search engines.' },
     { q: 'How many people can take part?', a: 'It is designed for teams and classes. Each board holds up to 500 notes and 8 columns.' },
-    { q: 'How long do boards last?', a: 'As long as they are used. They are deleted after 6 months without activity, or earlier if the facilitator deletes them. You can export them to Markdown, CSV or PDF at any time.' },
+    { q: 'How long do boards last?', a: 'As long as they are used. They are deleted after 6 months without activity, or earlier if the facilitator deletes them. You can export them to Excel, Markdown, CSV or PDF at any time.' },
     { q: 'What should I not write?', a: 'Avoid sensitive data such as passwords, health or bank details, and other people’s personal data without their permission. Ronda is not a place to keep confidential information.' },
     { q: 'How do I report content or ask for something to be deleted?', a: 'Write to us with the board link (the read-only one is fine) and we will reply. The address is at the bottom of this page.' }
   ],
@@ -261,6 +261,7 @@ export default (p: Plural): Messages => ({
 
   export: 'Export',
   exportMarkdown: 'Markdown',
+  exportExcel: 'Excel',
   exportCsv: 'CSV',
   exportPrint: 'PDF (print)',
   exportOnlyColumn: 'Only this column',

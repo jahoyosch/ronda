@@ -97,7 +97,7 @@ export default (p: Plural) => ({
     { q: '¿Necesito crear una cuenta?', a: 'No. Ni tú ni quienes participan. Quien crea el tablero queda como facilitador en ese navegador; guarda su enlace de facilitador para recuperarlo en otro dispositivo.' },
     { q: '¿Quién puede ver mi tablero?', a: 'Solo quien tenga el enlace. Puedes compartir un enlace de edición o uno de solo lectura. Los tableros no aparecen en buscadores.' },
     { q: '¿Cuánta gente puede participar?', a: 'Está pensado para equipos y clases. Cada tablero admite hasta 500 notas y 8 columnas.' },
-    { q: '¿Cuánto duran los tableros?', a: 'Mientras se usen. Se borran tras 6 meses sin actividad, o antes si quien facilita los elimina. Puedes exportarlos a Markdown, CSV o PDF cuando quieras.' },
+    { q: '¿Cuánto duran los tableros?', a: 'Mientras se usen. Se borran tras 6 meses sin actividad, o antes si quien facilita los elimina. Puedes exportarlos a Excel, Markdown, CSV o PDF cuando quieras.' },
     { q: '¿Qué no debo escribir?', a: 'Evita datos sensibles como contraseñas, datos de salud o bancarios, y datos personales de otras personas sin su permiso. Ronda no es un sitio para guardar información confidencial.' },
     { q: '¿Cómo denuncio contenido o pido que se borre algo?', a: 'Escríbenos con el enlace del tablero (sirve el de solo lectura) y te responderemos. La dirección está al pie de esta página.' }
   ],
@@ -277,6 +277,7 @@ export default (p: Plural) => ({
   // Exportar
   export: 'Exportar',
   exportMarkdown: 'Markdown',
+  exportExcel: 'Excel',
   exportCsv: 'CSV',
   exportPrint: 'PDF (imprimir)',
   exportOnlyColumn: 'Solo esta columna',

@@ -26,7 +26,7 @@
     shortcuts: boolean;
     send: (op: ClientOp) => void;
     onShare: () => void;
-    onExport: (kind: 'md' | 'csv' | 'print', only: string | null) => void;
+    onExport: (kind: 'md' | 'csv' | 'xlsx' | 'print', only: string | null) => void;
     onRename: (name: string | null) => void;
     onShortcuts: (on: boolean) => void;
     onPresent: () => void;
@@ -166,6 +166,9 @@
         </label>
       {/if}
       <div class="row">
+        <button type="button" class="btn" onclick={() => onExport('xlsx', onlyColumn ? selectedColumn : null)}
+          ><Icon name="download" />{t.exportExcel}</button
+        >
         <button type="button" class="btn" onclick={() => onExport('md', onlyColumn ? selectedColumn : null)}
           ><Icon name="download" />{t.exportMarkdown}</button
         >

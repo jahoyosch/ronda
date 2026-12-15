@@ -59,9 +59,52 @@ export default (p: Plural): Messages => ({
   myBoardsEmpty: 'Você ainda não abriu nenhum quadro neste navegador.',
   forgetBoard: (title: string) => `Tirar ${title} de Meus quadros`,
   facilitatorBadge: 'Você facilita',
+  navHow: 'Como funciona',
+  navPrivacy: 'Privacidade',
+  navFaq: 'Perguntas',
+  heroKicker: 'Grátis · Sem cadastro · Sem anúncios',
   promise1: 'Sem contas nem anúncios',
   promise2: 'Notas ocultas e votos limitados',
   promise3: 'Feito para o celular',
+  legalConsent: (terms: string, privacy: string) => [`Ao criar um quadro você aceita os `, terms, ` e a `, privacy, `.`],
+  termsLink: 'Termos de uso',
+  privacyLink: 'Política de privacidade',
+  howTitle: 'Como funciona',
+  howLead: 'Das ideias às ações em uma única reunião, sem ninguém precisar se cadastrar.',
+  how: [
+    { t: 'Crie o quadro', d: 'Escolha um modelo ou comece em branco. Renomeie as colunas em segundos.' },
+    { t: 'Compartilhe o link', d: 'Envie pelo chat ou mostre o QR code na tela. Cada pessoa escreve do celular ou do computador.' },
+    { t: 'Revele, vote e decida', d: 'As notas ficam ocultas até você revelar todas de uma vez. Depois todos votam e elas viram ações com responsável.' }
+  ],
+  usesTitle: 'Para que serve',
+  uses: [
+    { t: 'Retrospectivas', d: 'O que foi bem, o que melhorar e o que fazer diferente, com votos para priorizar.' },
+    { t: 'Chuva de ideias', d: 'Todas as vozes contam igual: ninguém vê as ideias dos outros até revelar.' },
+    { t: 'Aulas e oficinas', d: 'Os alunos participam pelo celular com um QR code, sem instalar nada nem dar o e-mail.' },
+    { t: 'Decisões em equipe', d: 'Prós, contras e dúvidas no mesmo lugar, e uma lista de ações no final.' }
+  ],
+  privacyTitle: 'Privacidade sem letras miúdas',
+  privacyLead: 'O Ronda guarda o mínimo para funcionar. Isto é o que ele faz, sem promessas que não possamos cumprir.',
+  privacyPoints: [
+    { t: 'Sem contas', d: 'Não pedimos e-mail, telefone nem senha. Seu nome no quadro pode ser um apelido.' },
+    { t: 'O link é a chave', d: 'Só entra quem tem o link. Se ele vazar, quem facilita pode trocá-lo e o antigo deixa de funcionar.' },
+    { t: 'Sem cookies nem rastreadores', d: 'Sem análise de uso, anúncios ou rastreadores de terceiros. Suas notas não são vendidas nem usadas para treinar IA.' },
+    { t: 'Apaga sozinho', d: 'Quadros sem atividade por 6 meses são eliminados. O que for apagado fica 30 dias na lixeira.' }
+  ],
+  privacyMore: 'Leia a política de privacidade',
+  faqTitle: 'Perguntas frequentes',
+  faq: [
+    { q: 'É grátis mesmo?', a: 'Sim. O Ronda é gratuito, não exibe anúncios e não tem planos pagos. Se isso mudar um dia, avisaremos aqui com antecedência.' },
+    { q: 'Preciso criar uma conta?', a: 'Não. Nem você nem quem participa. Quem cria o quadro vira facilitador naquele navegador; guarde o link de facilitador para recuperá-lo em outro dispositivo.' },
+    { q: 'Quem pode ver meu quadro?', a: 'Só quem tiver o link. Você pode compartilhar um link de edição ou de só leitura. Os quadros não aparecem em buscadores.' },
+    { q: 'Quantas pessoas podem participar?', a: 'Foi pensado para equipes e turmas. Cada quadro aceita até 500 notas e 8 colunas.' },
+    { q: 'Quanto tempo duram os quadros?', a: 'Enquanto forem usados. São apagados após 6 meses sem atividade, ou antes se quem facilita os excluir. Você pode exportá-los para Excel, Markdown, CSV ou PDF quando quiser.' },
+    { q: 'O que não devo escrever?', a: 'Evite dados sensíveis como senhas, dados de saúde ou bancários, e dados pessoais de outras pessoas sem permissão. O Ronda não é lugar para guardar informações confidenciais.' },
+    { q: 'Como denuncio conteúdo ou peço para apagar algo?', a: 'Escreva para nós com o link do quadro (pode ser o de só leitura) e responderemos. O endereço está no rodapé desta página.' }
+  ],
+  footerContact: 'Contato e denúncias',
+  footerLegal: 'Legal',
+  footerMade: 'Feito com cuidado para pensar em grupo.',
   languageLabel: 'Idioma',
 
   joinTitle: 'Como os outros vão ver você?',
@@ -220,6 +263,7 @@ export default (p: Plural): Messages => ({
 
   export: 'Exportar',
   exportMarkdown: 'Markdown',
+  exportExcel: 'Excel',
   exportCsv: 'CSV',
   exportPrint: 'PDF (imprimir)',
   exportOnlyColumn: 'Só esta coluna',

@@ -9,24 +9,20 @@
   let {
     open = $bindable(false),
     board,
-    selectedColumn,
     myName,
     shortcuts,
     send,
     onShare,
-    onExport,
     onRename,
     onShortcuts,
     onPresent
   }: {
     open: boolean;
     board: BoardView;
-    selectedColumn: string | null;
     myName: string | null;
     shortcuts: boolean;
     send: (op: ClientOp) => void;
     onShare: () => void;
-    onExport: (kind: 'md' | 'csv' | 'xlsx' | 'print', only: string | null) => void;
     onRename: (name: string | null) => void;
     onShortcuts: (on: boolean) => void;
     onPresent: () => void;
@@ -34,7 +30,6 @@
 
   const t = $derived(i18n.t);
   const fac = $derived(board.role === 'facilitator');
-  let onlyColumn = $state(false);
   let customMinutes = $state(15);
   let confirmTitle = $state('');
   let nameDraft = $state('');
@@ -157,29 +152,6 @@
       <p class="hint" id="present-hint">{t.presentHint}</p>
     </section>
 
-    <section aria-labelledby="sec-export">
-      <h3 id="sec-export">{t.export}</h3>
-      {#if selectedColumn}
-        <label class="check">
-          <input type="checkbox" bind:checked={onlyColumn} />
-          <span>{t.exportOnlyColumn} ({colTitle(selectedColumn)})</span>
-        </label>
-      {/if}
-      <div class="row">
-        <button type="button" class="btn" onclick={() => onExport('xlsx', onlyColumn ? selectedColumn : null)}
-          ><Icon name="download" />{t.exportExcel}</button
-        >
-        <button type="button" class="btn" onclick={() => onExport('md', onlyColumn ? selectedColumn : null)}
-          ><Icon name="download" />{t.exportMarkdown}</button
-        >
-        <button type="button" class="btn" onclick={() => onExport('csv', onlyColumn ? selectedColumn : null)}
-          ><Icon name="download" />{t.exportCsv}</button
-        >
-        <button type="button" class="btn" onclick={() => onExport('print', onlyColumn ? selectedColumn : null)}
-          >{t.exportPrint}</button
-        >
-      </div>
-    </section>
 
     {#if fac}
       <section aria-labelledby="sec-cols">

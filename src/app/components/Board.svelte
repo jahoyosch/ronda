@@ -12,6 +12,7 @@
   import Sheet from './Sheet.svelte';
   import JoinSheet from './JoinSheet.svelte';
   import ShareSheet from './ShareSheet.svelte';
+  import ExportSheet from './ExportSheet.svelte';
   import BoardPanel from './BoardPanel.svelte';
   import Timer from './Timer.svelte';
   import Toasts from './Toasts.svelte';
@@ -99,6 +100,7 @@
   let joinOpen = $state(false);
   let shareOpen = $state(false);
   let panelOpen = $state(false);
+  let exportOpen = $state(false);
   let menuNote = $state<NoteView | null>(null);
   let menuOpen = $state(false);
   let editingId = $state<string | null>(null);
@@ -554,8 +556,10 @@
         {board.notesHidden ? t.revealNotes : t.hideNotes}
       </button>
     {/if}
+    <button type="button" class="btn desktop-only" onclick={() => (exportOpen = true)}><Icon name="download" />{t.export}</button>
     <button type="button" class="btn desktop-only" onclick={() => (shareOpen = true)}><Icon name="share" />{t.share}</button>
     {#if mobile}
+      <button type="button" class="btn btn-icon" aria-label={t.export} onclick={() => (exportOpen = true)}><Icon name="download" /></button>
       <button type="button" class="btn btn-icon" aria-label={t.share} onclick={() => (shareOpen = true)}><Icon name="share" /></button>
     {/if}
     <button
@@ -774,10 +778,15 @@
       startPresenting();
     }}
   />
+  <ExportSheet
+    bind:open={exportOpen}
+    selectedColumn={selected?.id ?? null}
+    columnTitle={selected?.title ?? ''}
+    onExport={exportBoard}
+  />
   <BoardPanel
     bind:open={panelOpen}
     {board}
-    selectedColumn={selected?.id ?? null}
     {myName}
     shortcuts={prefs.shortcuts}
     {send}
@@ -785,7 +794,6 @@
       panelOpen = false;
       setTimeout(() => (shareOpen = true), 0);
     }}
-    onExport={exportBoard}
     onPresent={startPresenting}
     onRename={(name) => {
       myName = name;

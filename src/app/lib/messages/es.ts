@@ -58,9 +58,52 @@ export default (p: Plural) => ({
   myBoardsEmpty: 'Aún no has abierto ningún tablero en este navegador.',
   forgetBoard: (title: string) => `Quitar ${title} de Mis tableros`,
   facilitatorBadge: 'Facilitas tú',
+  navHow: 'Cómo funciona',
+  navPrivacy: 'Privacidad',
+  navFaq: 'Preguntas',
+  heroKicker: 'Gratis · Sin registro · Sin anuncios',
   promise1: 'Sin cuentas ni anuncios',
   promise2: 'Notas ocultas y votos limitados',
   promise3: 'Pensado para el móvil',
+  legalConsent: (terms: string, privacy: string) => [`Al crear un tablero aceptas los `, terms, ` y la `, privacy, `.`],
+  termsLink: 'Términos de uso',
+  privacyLink: 'Política de privacidad',
+  howTitle: 'Cómo funciona',
+  howLead: 'De la idea a las acciones en una sola reunión, sin que nadie tenga que registrarse.',
+  how: [
+    { t: 'Crea el tablero', d: 'Elige una plantilla o empieza en blanco. Cambia las columnas a tu gusto en segundos.' },
+    { t: 'Comparte el enlace', d: 'Envíalo por chat o muestra el código QR en pantalla. Cada persona escribe desde su móvil o su ordenador.' },
+    { t: 'Revela, vota y decide', d: 'Las notas se mantienen ocultas hasta que las revelas todas a la vez. Luego se vota y se convierten en acciones con responsable.' }
+  ],
+  usesTitle: 'Para qué sirve',
+  uses: [
+    { t: 'Retrospectivas', d: 'Qué fue bien, qué mejorar y qué haremos distinto, con votos para priorizar.' },
+    { t: 'Lluvias de ideas', d: 'Todas las voces cuentan igual: nadie ve las ideas de los demás hasta revelar.' },
+    { t: 'Clases y talleres', d: 'El alumnado participa desde el móvil con un QR, sin instalar nada ni dar su correo.' },
+    { t: 'Decisiones en equipo', d: 'Pros, contras y dudas en un mismo sitio, y una lista de acciones al terminar.' }
+  ],
+  privacyTitle: 'Privacidad sin letra pequeña',
+  privacyLead: 'Ronda guarda lo mínimo para funcionar. Esto es lo que hace, sin promesas que no podamos cumplir.',
+  privacyPoints: [
+    { t: 'Sin cuentas', d: 'No pedimos correo, teléfono ni contraseña. Tu nombre en el tablero puede ser un apodo.' },
+    { t: 'El enlace es la llave', d: 'Solo entra quien tiene el enlace. Si se filtra, quien facilita puede cambiarlo y el anterior deja de funcionar.' },
+    { t: 'Sin cookies ni rastreadores', d: 'No hay analítica, publicidad ni rastreadores de terceros. Tus notas no se venden ni se usan para entrenar IA.' },
+    { t: 'Se borra solo', d: 'Los tableros sin actividad durante 6 meses se eliminan. Lo borrado pasa 30 días en la papelera.' }
+  ],
+  privacyMore: 'Lee la política de privacidad',
+  faqTitle: 'Preguntas frecuentes',
+  faq: [
+    { q: '¿Es gratis de verdad?', a: 'Sí. Ronda es gratuita, no muestra anuncios y no tiene planes de pago. Si eso cambiara algún día, lo anunciaríamos aquí con antelación.' },
+    { q: '¿Necesito crear una cuenta?', a: 'No. Ni tú ni quienes participan. Quien crea el tablero queda como facilitador en ese navegador; guarda su enlace de facilitador para recuperarlo en otro dispositivo.' },
+    { q: '¿Quién puede ver mi tablero?', a: 'Solo quien tenga el enlace. Puedes compartir un enlace de edición o uno de solo lectura. Los tableros no aparecen en buscadores.' },
+    { q: '¿Cuánta gente puede participar?', a: 'Está pensado para equipos y clases. Cada tablero admite hasta 500 notas y 8 columnas.' },
+    { q: '¿Cuánto duran los tableros?', a: 'Mientras se usen. Se borran tras 6 meses sin actividad, o antes si quien facilita los elimina. Puedes exportarlos a Markdown, CSV o PDF cuando quieras.' },
+    { q: '¿Qué no debo escribir?', a: 'Evita datos sensibles como contraseñas, datos de salud o bancarios, y datos personales de otras personas sin su permiso. Ronda no es un sitio para guardar información confidencial.' },
+    { q: '¿Cómo denuncio contenido o pido que se borre algo?', a: 'Escríbenos con el enlace del tablero (sirve el de solo lectura) y te responderemos. La dirección está al pie de esta página.' }
+  ],
+  footerContact: 'Contacto y denuncias',
+  footerLegal: 'Legal',
+  footerMade: 'Hecho con cuidado para pensar en grupo.',
   languageLabel: 'Idioma',
 
   // Unirse

@@ -57,9 +57,52 @@ export default (p: Plural): Messages => ({
   myBoardsEmpty: 'You have not opened any board in this browser yet.',
   forgetBoard: (title: string) => `Remove ${title} from My boards`,
   facilitatorBadge: 'You facilitate',
+  navHow: 'How it works',
+  navPrivacy: 'Privacy',
+  navFaq: 'FAQ',
+  heroKicker: 'Free · No sign-up · No ads',
   promise1: 'No accounts, no ads',
   promise2: 'Hidden notes and limited votes',
   promise3: 'Made for phones',
+  legalConsent: (terms: string, privacy: string) => [`By creating a board you accept the `, terms, ` and the `, privacy, `.`],
+  termsLink: 'Terms of use',
+  privacyLink: 'Privacy policy',
+  howTitle: 'How it works',
+  howLead: 'From ideas to actions in a single meeting, without anyone having to sign up.',
+  how: [
+    { t: 'Create the board', d: 'Pick a template or start blank. Rename the columns in seconds.' },
+    { t: 'Share the link', d: 'Send it in a chat or show the QR code on screen. Everyone writes from their phone or computer.' },
+    { t: 'Reveal, vote and decide', d: 'Notes stay hidden until you reveal them all at once. Then vote and turn them into actions with an owner.' }
+  ],
+  usesTitle: 'What it is for',
+  uses: [
+    { t: 'Retrospectives', d: 'What went well, what to improve and what to do differently, with votes to prioritise.' },
+    { t: 'Brainstorming', d: 'Every voice counts the same: nobody sees other ideas until the reveal.' },
+    { t: 'Classes and workshops', d: 'Students join from their phones with a QR code, with nothing to install and no email needed.' },
+    { t: 'Team decisions', d: 'Pros, cons and open questions in one place, and a list of actions at the end.' }
+  ],
+  privacyTitle: 'Privacy without the fine print',
+  privacyLead: 'Ronda keeps the minimum it needs to work. This is what it does, with no promises we cannot keep.',
+  privacyPoints: [
+    { t: 'No accounts', d: 'We never ask for an email, phone number or password. Your name on a board can be a nickname.' },
+    { t: 'The link is the key', d: 'Only people with the link get in. If it leaks, the facilitator can change it and the old one stops working.' },
+    { t: 'No cookies or trackers', d: 'No analytics, ads or third-party trackers. Your notes are never sold or used to train AI.' },
+    { t: 'Deletes itself', d: 'Boards with no activity for 6 months are removed. Deleted items stay in the trash for 30 days.' }
+  ],
+  privacyMore: 'Read the privacy policy',
+  faqTitle: 'Frequently asked questions',
+  faq: [
+    { q: 'Is it really free?', a: 'Yes. Ronda is free, shows no ads and has no paid plans. If that ever changes, we will announce it here in advance.' },
+    { q: 'Do I need an account?', a: 'No. Neither you nor the participants. Whoever creates the board becomes its facilitator in that browser; keep the facilitator link to recover it on another device.' },
+    { q: 'Who can see my board?', a: 'Only people with the link. You can share an edit link or a read-only link. Boards never show up in search engines.' },
+    { q: 'How many people can take part?', a: 'It is designed for teams and classes. Each board holds up to 500 notes and 8 columns.' },
+    { q: 'How long do boards last?', a: 'As long as they are used. They are deleted after 6 months without activity, or earlier if the facilitator deletes them. You can export them to Markdown, CSV or PDF at any time.' },
+    { q: 'What should I not write?', a: 'Avoid sensitive data such as passwords, health or bank details, and other people’s personal data without their permission. Ronda is not a place to keep confidential information.' },
+    { q: 'How do I report content or ask for something to be deleted?', a: 'Write to us with the board link (the read-only one is fine) and we will reply. The address is at the bottom of this page.' }
+  ],
+  footerContact: 'Contact and reports',
+  footerLegal: 'Legal',
+  footerMade: 'Made with care for thinking together.',
   languageLabel: 'Language',
 
   joinTitle: 'How will others see you?',

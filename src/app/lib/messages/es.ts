@@ -77,9 +77,9 @@ export default (p: Plural) => ({
   // Contador de la portada (prueba social)
   statsLive: 'En directo',
   statsIdeas: (n: number) => p(n, { one: 'idea escrita en Ronda', other: 'ideas escritas en Ronda' }),
-  statsBoards: (n: number, f: string) => p(n, { one: `en ${f} tablero`, other: `en ${f} tableros` }),
-  statsVotes: (n: number, f: string) => p(n, { one: `${f} voto`, other: `${f} votos` }),
-  statsPeople: (n: number, f: string) => p(n, { one: `${f} persona`, other: `${f} personas` }),
+  statsBoards: (n: number) => p(n, { one: 'tablero', other: 'tableros' }),
+  statsVotes: (n: number) => p(n, { one: 'voto', other: 'votos' }),
+  statsPeople: (n: number) => p(n, { one: 'persona', other: 'personas' }),
   statsSince: (n: number, f: string) => p(n, { one: `+${f} idea desde que abriste esta página`, other: `+${f} ideas desde que abriste esta página` }),
   statsNote: 'Cifras reales y anónimas: solo contamos, nunca leemos.',
   heroKicker: 'Gratis · Sin registro · Sin anuncios',

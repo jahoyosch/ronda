@@ -101,7 +101,8 @@ const en: LegalSet = {
             'Data stored in your browser (local storage, not cookies): the "My boards" list with its links, your name on each board and your language. It stays on your device and you can delete it from Ronda or from your browser settings.',
             'Bot check: if enabled, Cloudflare Turnstile is used when you create a board. It analyses technical browser signals to tell people from automated programs.'
           ],
-          'We do not ask for your email, phone number or password, and we do not use cookies, pixels, analytics or advertising tools.'
+          'We do not ask for your email, phone number or password, and we do not use cookies, pixels, analytics or advertising tools.',
+          'Public counter on the home page: we add up how many boards, notes and votes are created and how many distinct participants join, without storing text, IP addresses or anything that identifies a board or a person. Only the totals are kept.'
         ]
       },
       {

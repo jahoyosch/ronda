@@ -9,6 +9,7 @@
   import Icon from './Icon.svelte';
   import Toasts from './Toasts.svelte';
   import SiteFooter from './SiteFooter.svelte';
+  import SocialProof from './SocialProof.svelte';
 
   const t = $derived(i18n.t);
   const today = $derived(new Intl.DateTimeFormat(i18n.locale, { day: 'numeric', month: 'short' }).format(new Date()));
@@ -217,6 +218,8 @@
       {/each}
     </div>
   </section>
+
+  <SocialProof />
 
   <section id="crear" class="create-wrap" aria-labelledby="create-title">
     <div class="create-intro">

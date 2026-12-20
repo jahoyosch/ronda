@@ -108,7 +108,8 @@ const es: LegalSet = {
             'Datos guardados en tu navegador (almacenamiento local, no cookies): la lista de "Mis tableros" con sus enlaces, tu nombre en cada tablero y el idioma. Se quedan en tu dispositivo y puedes borrarlos desde Ronda o desde los ajustes del navegador.',
             'Verificación anti-bots: si está activada, al crear un tablero se usa Cloudflare Turnstile, que analiza señales técnicas del navegador para distinguir personas de programas automáticos.'
           ],
-          'No pedimos correo, teléfono ni contraseña, y no usamos cookies, píxeles, analítica ni herramientas publicitarias.'
+          'No pedimos correo, teléfono ni contraseña, y no usamos cookies, píxeles, analítica ni herramientas publicitarias.',
+          'Contador público de la portada: sumamos cuántos tableros, notas y votos se crean y cuántos participantes distintos entran, sin guardar texto, IP ni nada que identifique un tablero o a una persona. Solo se conservan los totales.'
         ]
       },
       {

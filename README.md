@@ -20,7 +20,7 @@ Esta es la **fase 1 (MVP)** del [plan de producto](https://claude.ai/artifact/9o
 - **Exportar** a Excel (.xlsx), Markdown, CSV y PDF (hoja de impresión), también "Solo esta columna".
 - **Idiomas**: español (fuente), inglés y portugués. Los textos están en `src/app/lib/messages/` con plurales por `Intl.PluralRules`.
 - **Accesibilidad** WCAG 2.2 AA: teclado completo, foco visible, anuncios educados para lector de pantalla, objetivos táctiles de 44 px, `prefers-reduced-motion`, propiedades CSS lógicas para RTL.
-- **Contador de la portada** (prueba social): ideas, tableros, votos y personas reales, en rodillos de post-it que giran al verse, con "+N hoy" y "+N desde que abriste esta página". Lo sirve el Durable Object `Stats` (solo totales, sin texto ni IP) en `GET /api/stats`, cacheado 60 s. Se oculta mientras haya menos de 1.000 ideas.
+- **Contador de la portada** (prueba social): ideas, tableros, votos y personas reales, en rodillos de post-it que giran al verse, y un post-it "+N desde que abriste esta página" cuando sube mientras miras. Lo sirve el Durable Object `Stats` (solo totales, sin texto ni IP) en `GET /api/stats`, cacheado 60 s. La API manda `null` en cualquier cifra por debajo de 1.000, y la portada no enseña lo que sea `null`: al principio nada delata poco uso.
 - **Privacidad**: sin cookies, sin rastreadores, sin fuentes ni scripts de terceros (Turnstile solo si se configura), CSP estricta, `noindex` en tableros, no se guardan IP. Los tableros sin actividad en 6 meses se borran.
 
 ## Portada y páginas legales

@@ -1,6 +1,6 @@
 import { ID_RE, LIMITS, TEMPLATE_IDS, randomId, type CreateBoardRequest } from '../shared/protocol';
 import { BoardRoom, statsStub, type Env } from './room';
-import { Stats } from './stats';
+import { STAT_KEYS, Stats, type StatsSnapshot } from './stats';
 
 export { BoardRoom, Stats };
 
@@ -49,6 +49,13 @@ async function verifyTurnstile(env: Env, token: string | undefined, ip: string |
   return !!data.success;
 }
 
+// Las cifras pequeñas no salen ni por la API: al principio no deben delatar poco uso.
+const STATS_MIN = 1000;
+function publicStats(s: StatsSnapshot) {
+  const total = Object.fromEntries(STAT_KEYS.map((k) => [k, s.total[k] >= STATS_MIN ? s.total[k] : null]));
+  return { total, at: s.at };
+}
+
 async function api(request: Request, env: Env, url: URL, ctx: ExecutionContext): Promise<Response> {
   const path = url.pathname;
 
@@ -64,7 +71,7 @@ async function api(request: Request, env: Env, url: URL, ctx: ExecutionContext):
     if (hit) return hit;
     let res: Response;
     try {
-      res = json(await statsStub(env).read());
+      res = json(publicStats(await statsStub(env).read()));
     } catch {
       return json({ error: 'unavailable' }, 503);
     }

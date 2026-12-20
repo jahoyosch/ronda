@@ -4,11 +4,12 @@
   import { onMount } from 'svelte';
   import { i18n } from '../lib/i18n.svelte';
 
-  type Counts = { boards: number; notes: number; votes: number; people: number };
-  type Snapshot = { total: Counts; today: Counts; at: number };
+  // El servidor manda null en lo que aún no llega a 1.000, así las cifras pequeñas no se ven ni en la API.
+  type Counts = { boards: number | null; notes: number | null; votes: number | null; people: number | null };
+  type Snapshot = { total: Counts; at: number };
 
-  // Por debajo de esto el contador no se enseña: "12 ideas" resta en vez de sumar.
-  const MIN_NOTES = 1000;
+  // "+N desde que abriste esta página" solo si N demuestra movimiento de verdad.
+  const MIN_SINCE = 10;
   const EVERY_MS = 60_000;
   const PAPERS = ['yellow', 'mint', 'sky', 'pink', 'peach', 'lavender'];
 
@@ -21,14 +22,14 @@
   let rolled = $state(false);
   let box: HTMLElement | undefined = $state();
 
-  const show = $derived(!!data && data.total.notes >= MIN_NOTES);
-  const since = $derived(data && firstNotes !== null ? data.total.notes - firstNotes : 0);
+  const show = $derived(!!data && (data.total.notes ?? 0) > 0);
+  const since = $derived(data?.total.notes && firstNotes !== null ? data.total.notes - firstNotes : 0);
 
   // Cifras y separadores tal como los escribe cada idioma (37.101.037, 37,101,037, 37 101 037…).
   // `pos` cuenta desde las unidades, así un rodillo sigue siendo el mismo aunque crezca el número.
   type Part = { digit: true; v: number; pos: number } | { digit: false; v: string };
   const parts = $derived.by((): Part[] => {
-    if (!data) return [];
+    if (!data?.total.notes) return [];
     const raw = nf.formatToParts(data.total.notes);
     let left = raw.filter((p) => p.type === 'integer').reduce((a, p) => a + p.value.length, 0);
     return raw.flatMap((p): Part[] =>
@@ -43,7 +44,7 @@
       const s = (await r.json()) as Snapshot;
       if (!s?.total) return;
       data = s;
-      if (firstNotes === null) firstNotes = s.total.notes;
+      if (firstNotes === null && s.total.notes) firstNotes = s.total.notes;
     } catch {
       /* Sin contador si falla: la portada funciona igual. */
     }
@@ -80,8 +81,9 @@
 
 {#if show && data}
   {@const total = data.total}
+  {@const notes = total.notes ?? 0}
   <section class="proof" bind:this={box} aria-label={t.statsLive}>
-    <p class="visually-hidden">{t.statsSr(nf.format(total.notes), nf.format(total.boards), nf.format(total.people))}</p>
+    <p class="visually-hidden">{nf.format(notes)} {t.statsIdeas(notes)}</p>
 
     <div class="main" aria-hidden="true">
       <span class="live"><i></i>{t.statsLive}</span>
@@ -104,17 +106,18 @@
           {/if}
         {/each}
       </div>
-      <p class="what">{t.statsIdeas(total.notes)}</p>
+      <p class="what">{t.statsIdeas(notes)}</p>
     </div>
 
-    <ul class="facts" aria-hidden="true">
-      <li>{t.statsBoards(total.boards, nf.format(total.boards))}</li>
-      <li>{t.statsVotes(total.votes, compact.format(total.votes))}</li>
-      <li>{t.statsPeople(total.people, compact.format(total.people))}</li>
-      {#if data.today.notes > 0}<li class="today">{t.statsToday(nf.format(data.today.notes))}</li>{/if}
-    </ul>
+    {#if total.boards || total.votes || total.people}
+      <ul class="facts">
+        {#if total.boards}<li>{t.statsBoards(total.boards, nf.format(total.boards))}</li>{/if}
+        {#if total.votes}<li>{t.statsVotes(total.votes, compact.format(total.votes))}</li>{/if}
+        {#if total.people}<li>{t.statsPeople(total.people, compact.format(total.people))}</li>{/if}
+      </ul>
+    {/if}
 
-    {#if since > 0}
+    {#if since >= MIN_SINCE}
       {#key since}
         <p class="since" aria-hidden="true">{t.statsSince(since, nf.format(since))}</p>
       {/key}
@@ -235,12 +238,6 @@
     font-size: 14px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-  }
-  .facts .today {
-    background: var(--accent-soft);
-    border-color: transparent;
-    color: var(--ink);
-    font-weight: 600;
   }
   /* Un post-it pequeño que llega pegándose cuando suben las ideas mientras miras. */
   .since {

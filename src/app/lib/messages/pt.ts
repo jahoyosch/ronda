@@ -98,7 +98,7 @@ export default (p: Plural): Messages => ({
     { q: 'Preciso criar uma conta?', a: 'Não. Nem você nem quem participa. Quem cria o quadro vira facilitador naquele navegador; guarde o link de facilitador para recuperá-lo em outro dispositivo.' },
     { q: 'Quem pode ver meu quadro?', a: 'Só quem tiver o link. Você pode compartilhar um link de edição ou de só leitura. Os quadros não aparecem em buscadores.' },
     { q: 'Quantas pessoas podem participar?', a: 'Foi pensado para equipes e turmas. Cada quadro aceita até 500 notas e 8 colunas.' },
-    { q: 'Quanto tempo duram os quadros?', a: 'Enquanto forem usados. São apagados após 6 meses sem atividade, ou antes se quem facilita os excluir. Você pode exportá-los para Markdown, CSV ou PDF quando quiser.' },
+    { q: 'Quanto tempo duram os quadros?', a: 'Enquanto forem usados. São apagados após 6 meses sem atividade, ou antes se quem facilita os excluir. Você pode exportá-los para Excel, Markdown, CSV ou PDF quando quiser.' },
     { q: 'O que não devo escrever?', a: 'Evite dados sensíveis como senhas, dados de saúde ou bancários, e dados pessoais de outras pessoas sem permissão. O Ronda não é lugar para guardar informações confidenciais.' },
     { q: 'Como denuncio conteúdo ou peço para apagar algo?', a: 'Escreva para nós com o link do quadro (pode ser o de só leitura) e responderemos. O endereço está no rodapé desta página.' }
   ],
@@ -263,6 +263,7 @@ export default (p: Plural): Messages => ({
 
   export: 'Exportar',
   exportMarkdown: 'Markdown',
+  exportExcel: 'Excel',
   exportCsv: 'CSV',
   exportPrint: 'PDF (imprimir)',
   exportOnlyColumn: 'Só esta coluna',

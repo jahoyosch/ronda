@@ -5,7 +5,7 @@
   import { i18n } from '../lib/i18n.svelte';
   import { router } from '../lib/router.svelte';
   import { toasts } from '../lib/toasts.svelte';
-  import { download, slug, toCsv, toMarkdown } from '../lib/export';
+  import { download, slug, toCsv, toExcel, toMarkdown, XLSX_TYPE } from '../lib/export';
   import type { DropTarget } from '../lib/drag';
   import * as store from '../lib/store';
   import Note from './Note.svelte';
@@ -440,11 +440,12 @@
   });
 
   // --- Exportar
-  function exportBoard(kind: 'md' | 'csv' | 'print', only: string | null) {
+  function exportBoard(kind: 'md' | 'csv' | 'xlsx' | 'print', only: string | null) {
     if (!board) return;
     const name = slug(board.title);
     if (kind === 'md') download(`${name}.md`, toMarkdown(board, t, only), 'text/markdown;charset=utf-8');
     else if (kind === 'csv') download(`${name}.csv`, toCsv(board, t, only), 'text/csv;charset=utf-8');
+    else if (kind === 'xlsx') download(`${name}.xlsx`, toExcel(board, t, only), XLSX_TYPE);
     else {
       panelOpen = false;
       if (only) setView(only);

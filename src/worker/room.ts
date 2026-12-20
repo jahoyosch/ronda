@@ -22,9 +22,11 @@ import {
   type Actor,
   type BoardState
 } from './board';
+import type { Stats, StatDelta } from './stats';
 
 export interface Env {
   BOARDS: DurableObjectNamespace<BoardRoom>;
+  STATS: DurableObjectNamespace<Stats>;
   ASSETS: Fetcher;
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET?: string;
@@ -41,6 +43,14 @@ interface Session {
 // Límite de frecuencia por conexión: ráfagas de 30, 10 operaciones por segundo sostenidas.
 const BUCKET = 30;
 const RATE_PER_MS = 10 / 1000;
+// El contador global se actualiza en lotes, como mucho cada 15 s por tablero.
+const STATS_EVERY_MS = 15_000;
+// Personas distintas que se recuerdan por tablero para el contador (identificadores aleatorios, no datos personales).
+const MAX_SEEN = 500;
+
+export function statsStub(env: Env) {
+  return env.STATS.get(env.STATS.idFromName('global'));
+}
 
 export async function sha256(s: string): Promise<string> {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
@@ -49,6 +59,8 @@ export async function sha256(s: string): Promise<string> {
 
 export class BoardRoom extends DurableObject<Env> {
   private board: BoardState | null = null;
+  private pending: StatDelta = {};
+  private lastFlush = 0;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -142,6 +154,7 @@ export class BoardRoom extends DurableObject<Env> {
       s.role = role;
       s.name = clean(msg.name, LIMITS.participantName) || null;
       ws.serializeAttachment(s);
+      await this.countPerson(msg.pid);
       return this.broadcast();
     }
 
@@ -151,6 +164,8 @@ export class BoardRoom extends DurableObject<Env> {
     if (msg.type === 'op') {
       const r = applyOp(board, msg.op, actor, now);
       if (!r.ok) return this.send(ws, { type: 'error', opId: msg.opId, code: r.code });
+      if (msg.op.t === 'addNote') this.count('notes');
+      else if (msg.op.t === 'vote' && msg.op.on) this.count('votes');
       await this.save();
       // Primero el estado nuevo y luego la confirmación: así el cliente nunca vuelve a ver el estado anterior.
       this.broadcast();
@@ -182,10 +197,36 @@ export class BoardRoom extends DurableObject<Env> {
       /* ya cerrado */
     }
     this.broadcast(ws);
+    // Al salir la última persona se envía lo que quede pendiente.
+    if (this.sessions(ws).length === 0) this.flushStats(true);
   }
 
   async webSocketError(ws: WebSocket): Promise<void> {
     this.broadcast(ws);
+  }
+
+  private count(k: keyof StatDelta, n = 1): void {
+    this.pending[k] = (this.pending[k] ?? 0) + n;
+    this.flushStats(false);
+  }
+
+  private async countPerson(pid: string): Promise<void> {
+    const seen = (await this.ctx.storage.get<string[]>('seen')) ?? [];
+    if (seen.includes(pid) || seen.length >= MAX_SEEN) return;
+    seen.push(pid);
+    await this.ctx.storage.put('seen', seen);
+    this.count('people');
+  }
+
+  /** Envía las sumas pendientes al contador global sin hacer esperar a nadie. */
+  private flushStats(force: boolean): void {
+    const now = Date.now();
+    if (!force && now - this.lastFlush < STATS_EVERY_MS) return;
+    const delta = this.pending;
+    if (!Object.values(delta).some((n) => n)) return;
+    this.pending = {};
+    this.lastFlush = now;
+    this.ctx.waitUntil(statsStub(this.env).add(delta).catch(() => undefined));
   }
 
   async alarm(): Promise<void> {
@@ -199,6 +240,7 @@ export class BoardRoom extends DurableObject<Env> {
       return;
     }
     purge(board, now);
+    this.flushStats(true);
     await this.save();
   }
 

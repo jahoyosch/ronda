@@ -102,7 +102,8 @@ const pt: LegalSet = {
             'Dados guardados no seu navegador (armazenamento local, não cookies): a lista "Meus quadros" com os links, seu nome em cada quadro e o idioma. Ficam no seu dispositivo e você pode apagá-los pelo Ronda ou pelas configurações do navegador.',
             'Verificação anti-robôs: se estiver ativada, ao criar um quadro é usado o Cloudflare Turnstile, que analisa sinais técnicos do navegador para distinguir pessoas de programas automáticos.'
           ],
-          'Não pedimos e-mail, telefone nem senha, e não usamos cookies, pixels, análise de uso nem ferramentas de publicidade.'
+          'Não pedimos e-mail, telefone nem senha, e não usamos cookies, pixels, análise de uso nem ferramentas de publicidade.',
+          'Contador público da página inicial: somamos quantos quadros, notas e votos são criados e quantos participantes diferentes entram, sem guardar texto, IP nem nada que identifique um quadro ou uma pessoa. Só os totais são mantidos.'
         ]
       },
       {

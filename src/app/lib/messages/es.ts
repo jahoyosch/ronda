@@ -74,6 +74,13 @@ export default (p: Plural) => ({
   navHow: 'Cómo funciona',
   navPrivacy: 'Privacidad',
   navFaq: 'Preguntas',
+  // Contador de la portada (prueba social)
+  statsLive: 'En directo',
+  statsIdeas: (n: number) => p(n, { one: 'idea escrita en Ronda', other: 'ideas escritas en Ronda' }),
+  statsBoards: (n: number) => p(n, { one: 'tablero', other: 'tableros' }),
+  statsPeople: (n: number) => p(n, { one: 'persona', other: 'personas' }),
+  statsSince: (n: number, f: string) => `+${f} desde que llegaste`,
+  statsNote: 'Cifras reales y anónimas: solo contamos, nunca leemos.',
   heroKicker: 'Gratis · Sin registro · Sin anuncios',
   promise1: 'Sin cuentas ni anuncios',
   promise2: 'Notas ocultas y votos limitados',

@@ -9,6 +9,7 @@
   import Icon from './Icon.svelte';
   import Toasts from './Toasts.svelte';
   import SiteFooter from './SiteFooter.svelte';
+  import SocialProof from './SocialProof.svelte';
 
   const t = $derived(i18n.t);
   const today = $derived(new Intl.DateTimeFormat(i18n.locale, { day: 'numeric', month: 'short' }).format(new Date()));
@@ -205,6 +206,7 @@
         <li><Icon name="check" />{t.promise2}</li>
         <li><Icon name="check" />{t.promise3}</li>
       </ul>
+      <SocialProof />
     </div>
     <!-- Notas de muestra: enseñan el producto en la primera pantalla. -->
     <div class="samples" aria-hidden="true">
@@ -516,7 +518,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 40px;
-    padding: clamp(32px, 8vw, 96px) 0 clamp(40px, 7vw, 88px);
+    padding: clamp(28px, 5vw, 64px) 0 clamp(40px, 6vw, 72px);
   }
   .kicker {
     display: inline-block;
@@ -530,11 +532,12 @@
   }
   .hero h1 {
     margin: 0;
-    font-size: clamp(44px, 7.2vw, 92px);
+    /* Dos líneas en escritorio ("Piensa en grupo." / "Sin crear cuentas."): deja sitio al contador en la primera pantalla. */
+    font-size: clamp(44px, 4.8vw, 72px);
     font-weight: 600;
-    line-height: 0.98;
-    letter-spacing: -0.055em;
-    max-width: 12ch;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    max-width: 20ch;
     text-wrap: balance;
   }
   .accent {
@@ -917,7 +920,7 @@
   }
   @media (min-width: 900px) {
     .hero {
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
       align-items: center;
       gap: 56px;
     }

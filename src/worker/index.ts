@@ -1,7 +1,8 @@
 import { ID_RE, LIMITS, TEMPLATE_IDS, randomId, type CreateBoardRequest } from '../shared/protocol';
-import { BoardRoom, type Env } from './room';
+import { BoardRoom, statsStub, type Env } from './room';
+import { STAT_KEYS, Stats, type StatsSnapshot } from './stats';
 
-export { BoardRoom };
+export { BoardRoom, Stats };
 
 const CSP = [
   "default-src 'self'",
@@ -48,11 +49,35 @@ async function verifyTurnstile(env: Env, token: string | undefined, ip: string |
   return !!data.success;
 }
 
-async function api(request: Request, env: Env, url: URL): Promise<Response> {
+// Las cifras pequeñas no salen ni por la API: al principio no deben delatar poco uso.
+const STATS_MIN = 1000;
+function publicStats(s: StatsSnapshot) {
+  const total = Object.fromEntries(STAT_KEYS.map((k) => [k, s.total[k] >= STATS_MIN ? s.total[k] : null]));
+  return { total, at: s.at };
+}
+
+async function api(request: Request, env: Env, url: URL, ctx: ExecutionContext): Promise<Response> {
   const path = url.pathname;
 
   if (path === '/api/config' && request.method === 'GET') {
     return json({ turnstileSiteKey: env.TURNSTILE_SECRET ? env.TURNSTILE_SITE_KEY || null : null });
+  }
+
+  // Contador de la portada. Se cachea un minuto en el borde para no despertar al objeto en cada visita.
+  if (path === '/api/stats' && request.method === 'GET') {
+    const cache = caches.default;
+    const cacheKey = new Request(url.origin + '/api/stats');
+    const hit = await cache.match(cacheKey);
+    if (hit) return hit;
+    let res: Response;
+    try {
+      res = json(publicStats(await statsStub(env).read()));
+    } catch {
+      return json({ error: 'unavailable' }, 503);
+    }
+    res.headers.set('Cache-Control', 'public, max-age=60');
+    ctx.waitUntil(cache.put(cacheKey, res.clone()));
+    return res;
   }
 
   if (path === '/api/boards' && request.method === 'POST') {
@@ -77,6 +102,7 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
       lang: String(body.lang ?? 'en'),
       columns: Array.isArray(body.columns) ? body.columns.slice(0, LIMITS.maxColumns) : undefined
     });
+    ctx.waitUntil(statsStub(env).add({ boards: 1 }).catch(() => undefined));
     return json({ id, ...keys }, 201);
   }
 
@@ -91,10 +117,10 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) {
-      const res = await api(request, env, url);
+      const res = await api(request, env, url, ctx);
       return res.status === 101 ? res : secure(res, url.pathname);
     }
     return secure(await env.ASSETS.fetch(request), url.pathname);

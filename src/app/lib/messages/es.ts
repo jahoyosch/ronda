@@ -8,7 +8,20 @@ export default (p: Plural) => ({
   skipToBoard: 'Saltar al tablero',
 
   // Portada
-  homeTitle: 'Piensa en grupo sin crear cuentas.',
+  homeTitle: 'Piensa en grupo.',
+  homeTitleAccent: 'Sin crear cuentas.',
+  heroCta: 'Crear un tablero gratis',
+  heroSecondary: 'Ver cómo funciona',
+  createTitle: 'Tu tablero, listo en segundos.',
+  createLead: 'Ponle nombre, elige una plantilla y ajusta las columnas. Después solo tienes que compartir el enlace.',
+  sampleNotes: [
+    { col: 'Qué fue bien', text: 'Por fin cerramos a tiempo.', votes: 4 },
+    { col: 'Qué mejorar', text: 'Demasiadas reuniones.', votes: 3 },
+    { col: 'Ideas', text: 'Viernes sin reuniones.', votes: 5 },
+    { col: 'Acciones', text: 'Ana prepara la demo del lunes.', votes: 0 }
+  ],
+  ctaTitle: 'La misma gente. Mejores ideas.',
+  ctaLead: 'Crea un tablero, comparte el enlace y empezad. Sin cuentas, sin anuncios y gratis.',
   homeLead: 'Crea un tablero, comparte el enlace y escribid desde el móvil. Gratis, privado y sin registro.',
   boardNameLabel: 'Nombre del tablero',
   defaultBoardName: (template: string, date: string) =>

@@ -146,17 +146,28 @@
   function link(b: (typeof boards)[number]) {
     return `/b/${b.id}#k=${b.role === 'facilitator' ? (b.editKey ?? b.key) : b.key}`;
   }
-  // Anchura de las líneas de cada post-it de la miniatura (decorativa).
-  const MINI = [
-    { color: 'mint', notes: [90, 70, 85] },
-    { color: 'pink', notes: [80, 95] },
-    { color: 'sky', notes: [75, 90, 65, 85] },
-    { color: 'yellow', notes: [85, 70] }
+  // Notas de muestra del hero (decorativas): color de papel e inclinación de cada una.
+  const SAMPLE = [
+    { tone: 'accent', tilt: -3 },
+    { tone: 'paper', tilt: 2.5 },
+    { tone: 'sky', tilt: 1.5 },
+    { tone: 'ink', tilt: -2 }
   ];
+
+  let titleInput: HTMLInputElement;
+  // "Crear un tablero gratis" lleva al formulario y deja el cursor en el nombre.
+  function goCreate(e: MouseEvent) {
+    e.preventDefault();
+    const form = document.getElementById('crear');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    form?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    titleInput?.focus({ preventScroll: true });
+  }
 </script>
 
-<div class="page">
-  <header class="top">
+<div class="home">
+<header class="top">
+  <div class="top-in">
     <a class="brand" href="/" aria-label="Ronda">
       <Logo />
       <span>Ronda</span>
@@ -174,30 +185,68 @@
         {/each}
       </select>
     </label>
-  </header>
+    <a class="btn btn-primary top-cta" href="#crear" onclick={goCreate}>{t.createBoard}<Icon name="arrowUpRight" /></a>
+  </div>
+</header>
 
-  <main>
-    <section class="hero" aria-labelledby="hero-title">
+<div class="page">
+<main>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-text">
       <p class="kicker">{t.heroKicker}</p>
-      <h1 id="hero-title">{t.homeTitle}</h1>
+      <h1 id="hero-title">{t.homeTitle} <span class="accent">{t.homeTitleAccent}</span></h1>
       <p class="lead">{t.homeLead}</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary hero-cta" href="#crear" onclick={goCreate}>{t.heroCta}<Icon name="arrowUpRight" /></a>
+        <a class="btn btn-ghost" href="#como-funciona">{t.heroSecondary}<Icon name="arrowDown" /></a>
+      </div>
       <ul class="promises">
         <li><Icon name="check" />{t.promise1}</li>
         <li><Icon name="check" />{t.promise2}</li>
         <li><Icon name="check" />{t.promise3}</li>
       </ul>
-      <!-- Miniatura de un tablero: enseña el producto en vez de dejar la mitad de la portada vacía. -->
-      <div class="mini" aria-hidden="true">
-        {#each MINI as col}
-          <div class="mini-col">
-            <span class="mini-head" style:background={`var(--paper-${col.color})`}></span>
-            {#each col.notes as w}
-              <span class="mini-note" style:background={`var(--paper-${col.color})`}><i style:width={`${w}%`}></i><i style:width={`${w - 25}%`}></i></span>
-            {/each}
-          </div>
-        {/each}
-      </div>
+    </div>
+    <!-- Notas de muestra: enseñan el producto en la primera pantalla. -->
+    <div class="samples" aria-hidden="true">
+      {#each t.sampleNotes as n, i}
+        <div class="sample {SAMPLE[i].tone}" style:--tilt={`${SAMPLE[i].tilt}deg`}>
+          <span class="s-col">{n.col}</span>
+          <span class="s-text">{n.text}</span>
+          {#if n.votes}<span class="s-votes"><Icon name="vote" size={12} />{n.votes}</span>{/if}
+        </div>
+      {/each}
+    </div>
+  </section>
+
+  <section id="crear" class="create-wrap" aria-labelledby="create-title">
+    <div class="create-intro">
+      <h2 id="create-title">{t.createTitle}</h2>
+      <p class="band-lead">{t.createLead}</p>
+    {#if boards.length}
+    <section class="mine" aria-labelledby="mine-title">
+      <h3 id="mine-title">{t.myBoards}</h3>
+      <p class="hint">{t.myBoardsHint}</p>
+        <ul>
+          {#each boards as b (b.id)}
+            <li>
+              <div class="mine-text">
+                <a href={link(b)} onclick={(e) => { e.preventDefault(); router.go(link(b)); }}>{b.title || b.id}</a>
+                <span class="meta">
+                  {t.boardMeta(fmt.format(new Date(b.lastOpened)), b.notes ?? 0)}{#if b.role === 'facilitator'} · {t.facilitatorBadge}{/if}
+                </span>
+              </div>
+              <button
+                type="button"
+                class="btn btn-ghost btn-icon"
+                aria-label={t.forgetBoard(b.title || b.id)}
+                onclick={() => remove(b.id)}><Icon name="close" /></button
+              >
+            </li>
+          {/each}
+        </ul>
     </section>
+    {/if}
+    </div>
 
     <form class="create" onsubmit={create} novalidate>
       <div class="field">
@@ -207,6 +256,7 @@
           class="input"
           maxlength="120"
           bind:value={title}
+          bind:this={titleInput}
           oninput={() => (touched = true)}
           onfocus={(e) => !touched && e.currentTarget.select()}
           autocomplete="off"
@@ -279,7 +329,7 @@
       {/if}
       <div class="submit-bar">
       <button type="submit" class="btn btn-primary big" disabled={busy || !columns.some((c) => c.title.trim())}>
-        {busy ? t.creating : t.createBoard}
+        {busy ? t.creating : t.createBoard}{#if !busy}<Icon name="arrowUpRight" />{/if}
       </button>
       <p class="consent">
         {#each t.legalConsent(t.termsLink, t.privacyLink) as part, i}{#if i === 1}<a href={LEGAL_PATHS.terms} onclick={navigate}>{part}</a>{:else if i === 3}<a href={LEGAL_PATHS.privacy} onclick={navigate}>{part}</a>{:else}{part}{/if}{/each}
@@ -287,31 +337,7 @@
       </div>
     </form>
 
-    {#if boards.length}
-    <section class="mine" aria-labelledby="mine-title">
-      <h2 id="mine-title">{t.myBoards}</h2>
-      <p class="hint">{t.myBoardsHint}</p>
-        <ul>
-          {#each boards as b (b.id)}
-            <li>
-              <div class="mine-text">
-                <a href={link(b)} onclick={(e) => { e.preventDefault(); router.go(link(b)); }}>{b.title || b.id}</a>
-                <span class="meta">
-                  {t.boardMeta(fmt.format(new Date(b.lastOpened)), b.notes ?? 0)}{#if b.role === 'facilitator'} · {t.facilitatorBadge}{/if}
-                </span>
-              </div>
-              <button
-                type="button"
-                class="btn btn-ghost btn-icon"
-                aria-label={t.forgetBoard(b.title || b.id)}
-                onclick={() => remove(b.id)}><Icon name="close" /></button
-              >
-            </li>
-          {/each}
-        </ul>
-    </section>
-    {/if}
-  </main>
+  </section>
 
   <section id="como-funciona" class="band" aria-labelledby="how-title">
     <h2 id="how-title">{t.howTitle}</h2>
@@ -358,7 +384,7 @@
     </ul>
   </section>
 
-  <section id="preguntas" class="band" aria-labelledby="faq-title">
+  <section id="preguntas" class="band faq-band" aria-labelledby="faq-title">
     <h2 id="faq-title">{t.faqTitle}</h2>
     <div class="faq">
       {#each t.faq as f}
@@ -370,21 +396,59 @@
     </div>
   </section>
 
+  <section class="closing" aria-labelledby="cta-title">
+    <h2 id="cta-title">{t.ctaTitle}</h2>
+    <p>{t.ctaLead}</p>
+    <a class="btn btn-primary hero-cta" href="#crear" onclick={goCreate}>{t.heroCta}<Icon name="arrowUpRight" /></a>
+  </section>
+</main>
+
   <SiteFooter />
+</div>
 </div>
 <Toasts />
 
 <style>
-  .page {
-    max-width: 1080px;
-    margin: 0 auto;
-    padding: 0 16px 32px;
+  /* Portada editorial: fondo limpio, titular grande y mucho aire entre secciones. */
+  .home {
+    --home-bg: #ffffff;
+    --home-tint: #eef6f3;
+    --pad: clamp(16px, 4vw, 32px);
+    background:
+      radial-gradient(60rem 36rem at 85% -10%, var(--home-tint), transparent 70%),
+      var(--home-bg);
+    min-height: 100dvh;
+    /* Las notas inclinadas no deben crear desplazamiento lateral en pantallas estrechas. */
+    overflow-x: clip;
   }
+  @media (prefers-color-scheme: dark) {
+    .home {
+      --home-bg: #101418;
+      --home-tint: #14261f;
+    }
+  }
+  .page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 var(--pad) 32px;
+  }
+
+  /* Cabecera fija y translúcida */
   .top {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: color-mix(in srgb, var(--home-bg) 88%, transparent);
+    backdrop-filter: saturate(1.4) blur(12px);
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  }
+  .top-in {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 12px 0;
+    gap: 12px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 10px var(--pad);
   }
   .brand {
     display: flex;
@@ -392,20 +456,15 @@
     gap: 8px;
     color: var(--ink);
     text-decoration: none;
-    font-size: 20px;
-    font-weight: 750;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
     min-height: 44px;
-  }
-  .lang select {
-    width: auto;
-  }
-  .top {
-    gap: 16px;
+    margin-inline-end: auto;
   }
   .nav {
     display: none;
     gap: 4px;
-    margin-inline-start: auto;
   }
   .nav a {
     display: inline-flex;
@@ -413,29 +472,233 @@
     min-height: 44px;
     padding: 0 12px;
     border-radius: var(--r-control);
-    color: var(--ink-soft);
-    font-weight: 600;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 500;
     text-decoration: none;
   }
   .nav a:hover {
-    color: var(--ink);
     background: var(--surface);
   }
-  @media (min-width: 760px) {
+  .lang select {
+    width: auto;
+    min-height: 40px;
+    padding: 4px 8px;
+    border-color: transparent;
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 14px;
+  }
+  .lang select:hover {
+    background: var(--surface);
+  }
+  .top-cta {
+    display: none;
+    font-size: 14px;
+  }
+  @media (min-width: 860px) {
     .nav {
       display: flex;
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    .top-in {
+      position: relative;
+    }
+    .top-cta {
+      display: inline-flex;
     }
   }
+
+  /* Hero */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+    padding: clamp(32px, 8vw, 96px) 0 clamp(40px, 7vw, 88px);
+  }
   .kicker {
+    display: inline-block;
+    margin: 0 0 20px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 550;
+  }
+  .hero h1 {
+    margin: 0;
+    font-size: clamp(44px, 7.2vw, 92px);
+    font-weight: 600;
+    line-height: 0.98;
+    letter-spacing: -0.055em;
+    max-width: 12ch;
+    text-wrap: balance;
+  }
+  .accent {
+    display: block;
+    color: var(--accent-text);
+  }
+  .lead {
     margin: 24px 0 0;
-    color: var(--accent);
+    max-width: 44ch;
+    color: var(--ink-soft);
+    font-size: clamp(16px, 1.4vw, 18px);
+    line-height: 1.65;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-top: 32px;
+  }
+  .hero-actions .btn-ghost {
+    color: var(--ink);
+  }
+  .hero-cta {
+    min-height: 52px;
+    padding: 0 22px;
+    border-radius: 10px;
+  }
+  .promises {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    padding: 0;
+    margin: 28px 0 0;
+    list-style: none;
+  }
+  .promises li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     font-size: 14px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
+    color: var(--ink-soft);
   }
-  .kicker + h1 {
-    margin-top: 8px !important;
+  .promises li :global(svg) {
+    color: var(--accent-text);
   }
+
+  /* Notas de muestra inclinadas */
+  .samples {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-content: center;
+    max-width: 560px;
+    width: 100%;
+    justify-self: center;
+  }
+  .sample {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    aspect-ratio: 1 / 0.92;
+    padding: clamp(14px, 2vw, 22px);
+    border-radius: 14px;
+    background: var(--raised);
+    color: var(--note-ink);
+    box-shadow: 0 1px 2px rgb(21 23 28 / 0.06), 0 18px 40px -18px rgb(21 23 28 / 0.35);
+    transform: rotate(var(--tilt));
+    transition: transform var(--t-300) var(--ease-out);
+  }
+  .sample:nth-child(2) {
+    translate: 0 28px;
+  }
+  .sample:nth-child(3) {
+    translate: 0 -8px;
+  }
+  .sample:nth-child(4) {
+    translate: 0 20px;
+  }
+  .samples:hover .sample {
+    transform: rotate(0deg);
+  }
+  .sample.accent {
+    display: flex;
+    background: var(--accent-strong);
+    color: #fff;
+  }
+  .sample.paper {
+    background: var(--paper-yellow);
+  }
+  .sample.sky {
+    background: var(--paper-sky);
+  }
+  .sample.ink {
+    background: #15171c;
+    color: #f3f5f7;
+  }
+  .s-col {
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .s-text {
+    font-family: var(--font-note);
+    font-variation-settings: 'CASL' 1;
+    font-size: clamp(17px, 2vw, 26px);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  .s-votes {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    align-self: flex-start;
+    margin-top: auto;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.55);
+    color: #15171c;
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .sample.accent .s-votes {
+    background: rgb(255 255 255 / 0.2);
+    color: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    .sample.ink {
+      background: #232a33;
+      border: 1px solid #343d48;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .samples:hover .sample {
+      transform: rotate(var(--tilt));
+    }
+  }
+
+  /* Bloque de creación */
+  .create-wrap {
+    display: grid;
+    gap: 28px;
+    scroll-margin-top: 72px;
+    padding-top: 24px;
+  }
+  .create-intro h2,
+  .band h2,
+  .closing h2 {
+    margin: 0 0 12px;
+    font-size: clamp(30px, 4vw, 48px);
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+  .band-lead {
+    margin: 0;
+    max-width: 52ch;
+    color: var(--ink-soft);
+    font-size: 17px;
+    line-height: 1.6;
+  }
+
   .consent {
     margin: 10px 0 0;
     font-size: 13px;
@@ -446,100 +709,110 @@
   .consent a {
     color: var(--ink);
   }
-  /* Secciones informativas bajo el formulario. */
+
+  /* Secciones informativas */
   .band {
-    margin-top: 72px;
-    scroll-margin-top: 16px;
-  }
-  .band h2 {
-    margin: 0 0 8px;
-    font-size: 26px;
-    font-weight: 750;
-    letter-spacing: -0.01em;
-    line-height: 1.2;
-  }
-  .band-lead {
-    margin: 0;
-    max-width: 56ch;
-    color: var(--ink-soft);
-    font-size: 17px;
+    margin-top: clamp(80px, 11vw, 144px);
+    scroll-margin-top: 80px;
   }
   .band h3 {
-    margin: 0 0 4px;
-    font-size: 17px;
-    font-weight: 700;
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 600;
     line-height: 1.3;
+    letter-spacing: -0.015em;
   }
   .band p {
-    line-height: 1.5;
+    line-height: 1.6;
   }
   .steps {
     display: grid;
     gap: 16px;
-    margin: 24px 0 0;
+    margin: 40px 0 0;
     padding: 0;
     list-style: none;
   }
   .steps li {
-    padding: 20px;
-    background: var(--surface);
+    padding: 28px;
+    background: var(--home-bg);
     border: 1px solid var(--line);
-    border-radius: var(--r-panel);
+    border-radius: 20px;
   }
   .steps p,
-  .uses p,
-  .points p {
+  .uses p {
     margin: 0;
     color: var(--ink-soft);
+    font-size: 15px;
   }
   .step-n {
-    display: inline-grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    margin-bottom: 12px;
-    border-radius: 50%;
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 750;
+    display: block;
+    margin-bottom: 40px;
+    color: var(--ink-soft);
+    font-size: 14px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .step-n::before {
+    content: '0';
   }
   .uses {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 12px;
-    margin: 20px 0 0;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    margin: 40px 0 0;
     padding: 0;
     list-style: none;
   }
   .uses li {
-    padding: 18px 18px 18px 22px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-inline-start: 6px solid var(--tint);
-    border-radius: var(--r-control);
+    display: flex;
+    flex-direction: column;
+    min-height: 200px;
+    padding: 24px;
+    background: var(--tint);
+    color: var(--note-ink);
+    border-radius: 20px;
   }
+  .uses li h3 {
+    margin-top: auto;
+    font-size: 22px;
+    letter-spacing: -0.03em;
+  }
+  .uses li p {
+    color: var(--note-ink-soft);
+  }
+
+  /* Privacidad: banda oscura para cambiar de ritmo */
   .privacy {
     display: grid;
-    gap: 24px;
-    padding: 28px 20px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-panel);
+    gap: 32px;
+    padding: clamp(28px, 5vw, 64px);
+    background: #15171c;
+    color: #f3f5f7;
+    border: 1px solid #2a2f37;
+    border-radius: 28px;
+  }
+  .privacy .band-lead,
+  .points p {
+    color: #b3bcc6;
   }
   .more-link {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    margin-top: 8px;
-    color: var(--accent);
-    font-weight: 600;
+    margin-top: 12px;
+    color: #7fe0c4;
+    font-weight: 550;
   }
   .points {
     display: grid;
-    gap: 20px;
+    gap: 24px;
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+  .points p {
+    margin: 0;
+    font-size: 15px;
   }
   .points li {
     display: grid;
@@ -547,28 +820,35 @@
     gap: 12px;
   }
   .points li :global(svg) {
-    margin-top: 2px;
-    color: var(--accent);
+    margin-top: 3px;
+    color: #7fe0c4;
+  }
+  .privacy :focus-visible {
+    outline-color: #7fe0c4;
+  }
+
+  /* Preguntas frecuentes */
+  .faq-band {
+    display: grid;
+    gap: 24px;
   }
   .faq {
     display: grid;
-    gap: 8px;
-    max-width: 760px;
-    margin-top: 20px;
+    border-top: 1px solid var(--line);
   }
   details {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-control);
+    border-bottom: 1px solid var(--line);
   }
   summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    min-height: 52px;
-    padding: 12px 16px;
-    font-weight: 650;
+    min-height: 64px;
+    padding: 16px 4px;
+    font-size: 17px;
+    font-weight: 550;
+    letter-spacing: -0.01em;
     cursor: pointer;
     list-style: none;
   }
@@ -578,13 +858,14 @@
   summary::after {
     content: '+';
     flex: none;
-    font-size: 22px;
-    font-weight: 400;
+    font-size: 24px;
+    font-weight: 300;
     line-height: 1;
     color: var(--ink-soft);
+    transition: transform var(--t-200) var(--ease-out);
   }
   details[open] summary::after {
-    content: '−';
+    transform: rotate(45deg);
   }
   summary:focus-visible {
     outline: 2px solid var(--accent);
@@ -593,106 +874,76 @@
   }
   details p {
     margin: 0;
-    padding: 0 16px 16px;
+    padding: 0 4px 20px;
     color: var(--ink-soft);
     max-width: 66ch;
   }
+
+  /* Cierre */
+  .closing {
+    display: grid;
+    justify-items: center;
+    margin-top: clamp(80px, 11vw, 144px);
+    padding: clamp(40px, 7vw, 88px) 24px;
+    text-align: center;
+    border-radius: 28px;
+    background:
+      radial-gradient(40rem 20rem at 50% 0%, var(--home-tint), transparent 75%),
+      var(--surface);
+    border: 1px solid var(--line);
+  }
+  .closing h2 {
+    max-width: 16ch;
+  }
+  .closing p {
+    margin: 0 0 28px;
+    max-width: 46ch;
+    color: var(--ink-soft);
+    font-size: 17px;
+  }
+
   @media (min-width: 720px) {
     .steps {
       grid-template-columns: repeat(3, 1fr);
     }
     .privacy {
       grid-template-columns: 1fr 1.3fr;
-      gap: 40px;
-      padding: 40px;
+      gap: 56px;
     }
     .points {
       grid-template-columns: 1fr 1fr;
-      gap: 28px 32px;
+      gap: 32px 36px;
     }
-  }
-  main {
-    display: grid;
-    gap: 24px;
-  }
-  .hero h1 {
-    margin: 24px 0 12px;
-    font-size: 31px;
-    font-weight: 750;
-    letter-spacing: -0.01em;
-    max-width: 18ch;
-  }
-  .lead {
-    margin: 0;
-    max-width: 52ch;
-    color: var(--ink-soft);
-    font-size: 17px;
-  }
-  .promises {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 0;
-    margin: 16px 0 0;
-    list-style: none;
-  }
-  .promises li {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 15px;
-    color: var(--ink-soft);
-  }
-  .promises li :global(svg) {
-    color: var(--accent);
-  }
-  .mini {
-    display: none;
   }
   @media (min-width: 900px) {
-    .mini {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 10px;
+    .hero {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      align-items: center;
+      gap: 56px;
+    }
+    .create-wrap {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
       align-items: start;
-      margin-top: 40px;
-      padding: 14px;
-      border: 1px solid var(--line);
-      border-radius: var(--r-panel);
-      background: var(--surface);
-      box-shadow: 0 8px 24px -12px rgb(24 34 45 / 0.25);
+      column-gap: 64px;
     }
-    .mini-col {
-      display: grid;
-      gap: 8px;
+    .create-intro {
+      position: sticky;
+      top: 96px;
     }
-    .mini-head {
-      height: 18px;
-      border-radius: 6px;
-    }
-    .mini-note {
-      display: grid;
-      gap: 6px;
-      align-content: start;
-      min-height: 64px;
-      padding: 10px 8px;
-      border-radius: 3px;
-      box-shadow: var(--note-shadow);
-    }
-    .mini-note i {
-      display: block;
-      height: 5px;
-      border-radius: 3px;
-      background: rgb(24 34 45 / 0.28);
+    .faq-band {
+      grid-template-columns: 0.8fr 1.2fr;
+      column-gap: 64px;
     }
   }
+
   .create {
     display: grid;
     gap: 20px;
     padding: 20px;
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: var(--r-panel);
+    border-radius: 20px;
+    box-shadow: 0 1px 2px rgb(21 23 28 / 0.04), 0 24px 48px -24px rgb(21 23 28 / 0.18);
   }
   fieldset {
     margin: 0;
@@ -768,7 +1019,8 @@
   .big {
     width: 100%;
     min-height: 52px;
-    font-size: 17px;
+    font-size: 16px;
+    border-radius: 10px;
   }
   /* En el móvil, "Crear tablero" queda siempre a la vista, pegado abajo mientras se ve el formulario. */
   .submit-bar {
@@ -778,7 +1030,7 @@
     padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
     background: var(--surface);
     border-top: 1px solid var(--line);
-    border-radius: 0 0 var(--r-panel) var(--r-panel);
+    border-radius: 0 0 20px 20px;
   }
   .tpl-help {
     font-size: 13px;
@@ -790,31 +1042,35 @@
     color: var(--danger);
     font-weight: 600;
   }
-  .mine h2 {
-    margin: 8px 0 4px;
-    font-size: 20px;
+  .mine {
+    margin-top: 32px;
+  }
+  .mine h3 {
+    margin: 0 0 4px;
+    font-size: 17px;
+    font-weight: 600;
   }
   .mine ul {
     list-style: none;
     padding: 0;
     margin: 12px 0 0;
     display: grid;
-    gap: 4px;
+    gap: 6px;
   }
   .mine li {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding-inline-start: 12px;
-    background: var(--surface);
+    padding-inline-start: 14px;
+    background: var(--home-bg);
     border: 1px solid var(--line);
-    border-radius: var(--r-control);
+    border-radius: 12px;
   }
   .mine-text {
     flex: 1;
     min-width: 0;
     display: grid;
-    padding: 6px 0;
+    padding: 8px 0;
   }
   .mine-text .meta {
     font-size: 13px;
@@ -825,22 +1081,9 @@
     min-width: 0;
     padding: 2px 0;
     color: var(--ink);
-    font-weight: 600;
+    font-weight: 550;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  @media (min-width: 900px) {
-    main {
-      grid-template-columns: 1fr 1.2fr;
-      align-items: start;
-      column-gap: 48px;
-    }
-    .hero h1 {
-      margin-top: 48px;
-    }
-    .mine {
-      grid-column: 1 / -1;
-    }
   }
 </style>

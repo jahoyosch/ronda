@@ -8,7 +8,20 @@ export default (p: Plural): Messages => ({
   appName: 'Ronda',
   skipToBoard: 'Skip to board',
 
-  homeTitle: 'Think together without creating accounts.',
+  homeTitle: 'Think together.',
+  homeTitleAccent: 'No accounts needed.',
+  heroCta: 'Create a free board',
+  heroSecondary: 'See how it works',
+  createTitle: 'Your board, ready in seconds.',
+  createLead: 'Name it, pick a template and adjust the columns. Then just share the link.',
+  sampleNotes: [
+    { col: 'What went well', text: 'We finally shipped on time.', votes: 4 },
+    { col: 'What to improve', text: 'Too many meetings.', votes: 3 },
+    { col: 'Ideas', text: 'Meeting-free Fridays.', votes: 5 },
+    { col: 'Actions', text: 'Ana prepares Monday’s demo.', votes: 0 }
+  ],
+  ctaTitle: 'Same people. Better ideas.',
+  ctaLead: 'Create a board, share the link and get going. No accounts, no ads, free.',
   homeLead: 'Create a board, share the link and write from your phone. Free, private and no sign-up.',
   boardNameLabel: 'Board name',
   defaultBoardName: (template: string, date: string) =>

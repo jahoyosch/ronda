@@ -18,6 +18,8 @@
     right: 'M6 3l5 5-5 5',
     trash: 'M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4',
     copy: 'M5 5V2.5h8.5V11H11M2.5 5H11v8.5H2.5z',
+    arrowUpRight: 'M4.5 11.5l7-7M5.5 4.5h6v6',
+    arrowDown: 'M8 2.5v11M3.5 9 8 13.5 12.5 9',
     download: 'M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11',
     offline: 'M1 5.5a10 10 0 0 1 14 0M3.5 8.2a6.5 6.5 0 0 1 9 0M6 10.8a3 3 0 0 1 4 0M2 2l12 12'
   };

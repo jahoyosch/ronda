@@ -1,3 +1,4 @@
+@import '@fontsource-variable/inter/index.css';
 @import '@fontsource-variable/recursive/casl.css';
 
 /* Tokens: "papel sobre pizarra". Todos los pares de texto cumplen WCAG AA. */
@@ -6,8 +7,8 @@
   --canvas-dot: #c9d1d8;
   --surface: #f7f9fa;
   --raised: #ffffff;
-  --ink: #18222d;
-  --ink-soft: #52606d;
+  --ink: #15171c;
+  --ink-soft: #5f6877;
   --line: #d5dce2;
   --border: #7a8793;
   --accent: #0b7a63;
@@ -29,6 +30,12 @@
   /* Sombra de post-it: despegado del fondo, con la esquina inferior algo levantada. */
   --note-shadow: 0 1px 1px rgb(24 34 45 / 0.12), 0 3px 6px -1px rgb(24 34 45 / 0.22);
   --r-control: 8px;
+  /* Botón principal: tinta casi negra, el verde queda para acentos (estilo editorial). */
+  --cta: #15171c;
+  --on-cta: #ffffff;
+  --accent-soft: #e3f3ee;
+  --accent-text: #0b7a63;
+  --accent-strong: #0b7a63;
   --r-panel: 16px;
 
   --t-100: 100ms;
@@ -37,7 +44,9 @@
   --t-300: 300ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
-  --font: 'Recursive Variable', 'Noto Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: 'Inter Variable', 'Noto Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Las notas conservan la letra "a mano" de Recursive: es lo que las hace parecer papel. */
+  --font-note: 'Recursive Variable', 'Noto Sans', system-ui, sans-serif;
   color-scheme: light;
 }
 
@@ -54,6 +63,10 @@
     --border: #71808d;
     --accent: #4cc9a6;
     --on-accent: #0d1a16;
+    --cta: #eef1f4;
+    --on-cta: #12171c;
+    --accent-soft: #173229;
+    --accent-text: #4cc9a6;
     --danger: #f97066;
     --hidden-bg: #2a343e;
     /* Papeles algo más apagados de noche: con decenas de notas, los pastel puros deslumbran. */
@@ -93,8 +106,9 @@ body {
   color: var(--ink);
   font-family: var(--font);
   font-size: 16px;
-  line-height: 1.45;
-  font-variation-settings: 'CASL' 0;
+  line-height: 1.5;
+  font-feature-settings: 'cv11', 'ss03';
+  -webkit-font-smoothing: antialiased;
 }
 
 button,
@@ -115,6 +129,7 @@ h1,
 h2,
 h3 {
   line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
 .visually-hidden {
@@ -155,11 +170,13 @@ h3 {
   border: 1px solid var(--border);
   border-radius: var(--r-control);
   background: var(--raised);
-  font-weight: 600;
+  font-weight: 550;
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color var(--t-150) var(--ease-out);
+  transition:
+    background-color var(--t-150) var(--ease-out),
+    transform var(--t-100) var(--ease-out);
 }
 .btn:hover {
   background: var(--surface);
@@ -168,14 +185,22 @@ h3 {
   cursor: not-allowed;
   opacity: 0.6;
 }
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
 .btn-primary {
   border-color: transparent;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--cta);
+  color: var(--on-cta);
 }
 .btn-primary:hover {
-  background: var(--accent);
-  filter: brightness(1.08);
+  background: var(--cta);
+  filter: brightness(1.25);
+}
+@media (prefers-color-scheme: dark) {
+  .btn-primary:hover {
+    filter: brightness(0.92);
+  }
 }
 .btn-ghost {
   border-color: transparent;
@@ -204,6 +229,7 @@ h3 {
 .field label,
 .label {
   font-weight: 600;
+  font-size: 15px;
 }
 .input {
   min-height: 44px;
@@ -224,6 +250,7 @@ textarea.input {
 }
 
 .note-text {
+  font-family: var(--font-note);
   font-variation-settings: 'CASL' 1;
   font-size: 17px;
   line-height: 1.4;

@@ -223,8 +223,12 @@ async function touchDrag(page, from, to) {
   const E = await en.newPage();
   await E.goto(BASE);
   await E.screenshot({ path: `${SHOTS}/8-portada-movil.png` });
-  check(await E.getByRole('button', { name: 'Create board' }).evaluate((el) => { const r = el.getBoundingClientRect(); return r.bottom <= innerHeight && r.top >= 0; }), '"Crear tablero" se ve sin desplazarse en el móvil');
-  check((await E.getByRole('heading', { level: 1 }).innerText()) === 'Think together without creating accounts.', 'portada en inglés según el navegador');
+  const heroCta = E.getByRole('link', { name: 'Create a free board' }).first();
+  check(await heroCta.evaluate((el) => { const r = el.getBoundingClientRect(); return r.bottom <= innerHeight && r.top >= 0; }), '"Crear un tablero gratis" se ve sin desplazarse en el móvil');
+  check((await E.getByRole('heading', { level: 1 }).innerText()).replace(/\s+/g, ' ') === 'Think together. No accounts needed.', 'portada en inglés según el navegador');
+  await heroCta.click();
+  await E.waitForTimeout(800);
+  check(await E.evaluate(() => document.activeElement?.id === 'board-title'), 'el botón del hero lleva al formulario con el cursor en el nombre');
   await E.locator('label.tpl', { hasText: 'Pros and cons' }).click();
   await E.getByRole('textbox', { name: 'Column 3 name' }).fill('Risks');
   await E.getByRole('button', { name: 'Add column' }).click();

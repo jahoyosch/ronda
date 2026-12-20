@@ -9,7 +9,20 @@ export default (p: Plural): Messages => ({
   appName: 'Ronda',
   skipToBoard: 'Pular para o quadro',
 
-  homeTitle: 'Pense em grupo sem criar contas.',
+  homeTitle: 'Pense em grupo.',
+  homeTitleAccent: 'Sem criar contas.',
+  heroCta: 'Criar um quadro grátis',
+  heroSecondary: 'Ver como funciona',
+  createTitle: 'Seu quadro, pronto em segundos.',
+  createLead: 'Dê um nome, escolha um modelo e ajuste as colunas. Depois é só compartilhar o link.',
+  sampleNotes: [
+    { col: 'O que foi bem', text: 'Enfim entregamos no prazo.', votes: 4 },
+    { col: 'O que melhorar', text: 'Reuniões demais.', votes: 3 },
+    { col: 'Ideias', text: 'Sextas sem reuniões.', votes: 5 },
+    { col: 'Ações', text: 'Ana prepara a demo de segunda.', votes: 0 }
+  ],
+  ctaTitle: 'As mesmas pessoas. Ideias melhores.',
+  ctaLead: 'Crie um quadro, compartilhe o link e comecem. Sem contas, sem anúncios e grátis.',
   homeLead: 'Crie um quadro, compartilhe o link e escrevam pelo celular. Grátis, privado e sem cadastro.',
   boardNameLabel: 'Nome do quadro',
   defaultBoardName: (template: string, date: string) =>
